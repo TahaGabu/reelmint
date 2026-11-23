@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+body {
+  font-family: "Segoe UI", sans-serif;
+  background:
+    radial-gradient(ellipse at 50% -20%, #17374a 0, transparent 55%),
+    #07121d;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+textarea {
+  resize: vertical;
+}

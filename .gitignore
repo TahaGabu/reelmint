@@ -1,0 +1,11 @@
+node_modules/
+.expo/
+.next/
+dist/
+data/
+.env
+.env.local
+.env.*.local
+*.mp4
+*.log
+.DS_Store
