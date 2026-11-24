@@ -1,10 +1,41 @@
 @import "tailwindcss";
 
+:root {
+  --ink: #07060b;
+  --lamp: #f0b429;
+  --mint: #7ef0d8;
+  --paper: #f6f1e7;
+  --mist: #b7c3c8;
+}
+
 body {
   font-family: "Segoe UI", sans-serif;
   background:
-    radial-gradient(ellipse at 50% -20%, #17374a 0, transparent 55%),
-    #07121d;
+    radial-gradient(ellipse at 12% -10%, rgba(240, 180, 41, 0.22), transparent 42%),
+    radial-gradient(ellipse at 90% 0%, rgba(126, 240, 216, 0.16), transparent 36%),
+    var(--ink);
+  overflow-x: hidden;
+}
+
+body::before {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: -20%;
+  z-index: 0;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 18px,
+      rgba(255, 255, 255, 0.015) 18px 19px
+    );
+  animation: drift 22s linear infinite;
+}
+
+main,
+header,
+footer {
+  position: relative;
 }
 
 button,
@@ -15,4 +46,365 @@ textarea {
 
 textarea {
   resize: vertical;
+}
+
+.brand-iris {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle, #07060b 0 28%, transparent 29%),
+    conic-gradient(from 20deg, var(--lamp), var(--mint), #fff6, var(--lamp));
+  box-shadow: 0 0 24px rgba(126, 240, 216, 0.35);
+  animation: spin 9s linear infinite;
+}
+
+.reel-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 32px;
+  padding: 36px 28px 32px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 40%),
+    rgba(10, 12, 18, 0.72);
+}
+
+.reel-hero-iris {
+  position: absolute;
+  right: -110px;
+  top: -30px;
+  width: 240px;
+  height: 240px;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle, transparent 0 34%, rgba(126, 240, 216, 0.85) 35% 38%, transparent 39%),
+    conic-gradient(from 0deg, rgba(240, 180, 41, 0.85), rgba(126, 240, 216, 0.2), rgba(240, 180, 41, 0.85));
+  filter: blur(0.2px);
+  animation: spin 18s linear infinite;
+  opacity: 0.85;
+}
+
+.line-rise {
+  display: block;
+  animation: rise 0.9s ease both;
+}
+
+.line-rise.delay {
+  animation-delay: 0.12s;
+  color: var(--mint);
+}
+
+.studio-stage {
+  display: grid;
+  gap: 18px;
+}
+
+.slate-card,
+.gate-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(12, 14, 20, 0.78);
+  padding: 22px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+}
+
+.slate-card::after,
+.gate-card::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 18px;
+  background:
+    radial-gradient(circle at 50% 12px, #07060b 5px, transparent 6px) 0 0 / 18px 28px repeat-y,
+    linear-gradient(var(--lamp), var(--mint));
+  opacity: 0.55;
+}
+
+.prompt-field {
+  width: 100%;
+  margin-top: 8px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(5, 6, 10, 0.85);
+  padding: 14px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.prompt-field:focus {
+  border-color: var(--mint);
+  box-shadow: 0 0 0 4px rgba(126, 240, 216, 0.12);
+}
+
+.chip,
+.aspect-pill {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 8px 14px;
+  font-size: 14px;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.chip:hover,
+.aspect-pill:hover {
+  transform: translateY(-2px);
+  border-color: var(--lamp);
+}
+
+.aspect-pill[aria-pressed="true"] {
+  background: var(--paper);
+  color: #1a1206;
+  border-color: transparent;
+}
+
+.mint-btn {
+  position: relative;
+  overflow: hidden;
+  margin-top: 16px;
+  width: 100%;
+  border-radius: 18px;
+  background: linear-gradient(100deg, var(--lamp), #ffe7a3 40%, var(--mint));
+  color: #1a1206;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  padding: 14px 16px;
+  transition: transform 0.18s ease;
+}
+
+.mint-btn:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.01);
+}
+
+.mint-btn:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+
+.mint-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.55), transparent 80%);
+  transform: translateX(-120%);
+  animation: sheen 2.8s ease infinite;
+}
+
+.gate-card.is-live .gate-frame {
+  animation: develop 1.6s ease infinite;
+}
+
+.gate-frame {
+  position: relative;
+  margin-top: 16px;
+  overflow: hidden;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(240, 180, 41, 0.18), transparent 55%),
+    #05060a;
+  min-height: 280px;
+}
+
+.gate-video {
+  width: 100%;
+  background: black;
+  animation: rise 0.7s ease both;
+}
+
+.gate-scan {
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 28%;
+  background: linear-gradient(transparent, rgba(126, 240, 216, 0.28), transparent);
+  animation: scan 1.8s ease-in-out infinite;
+}
+
+.empty-stage {
+  display: grid;
+  min-height: 320px;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.stage-iris {
+  width: 120px;
+  height: 120px;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle, transparent 0 32%, rgba(246, 241, 231, 0.9) 33% 36%, transparent 37%),
+    conic-gradient(from 0deg, var(--lamp), transparent 30%, var(--mint), transparent 70%, var(--lamp));
+  animation: spin 7s linear infinite;
+}
+
+.gate-card.is-live .stage-iris {
+  animation-duration: 1.4s;
+}
+
+.download-link {
+  display: inline-block;
+  margin-top: 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 180, 41, 0.5);
+  padding: 8px 16px;
+  color: var(--lamp);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sheen {
+  0% {
+    transform: translateX(-120%);
+  }
+  55%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes scan {
+  0% {
+    top: -20%;
+  }
+  100% {
+    top: 90%;
+  }
+}
+
+@keyframes develop {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 rgba(126, 240, 216, 0);
+  }
+  50% {
+    box-shadow: inset 0 0 40px rgba(126, 240, 216, 0.25);
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-40px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .studio-stage {
+    grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+  }
+}
+
+.onboard {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(240, 180, 41, 0.22), transparent 42%),
+    #07060b;
+}
+
+.onboard-card {
+  width: min(520px, 100%);
+  border-radius: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(12, 14, 20, 0.92);
+  padding: 28px 24px 22px;
+  text-align: left;
+}
+
+.onboard-card h1 {
+  margin-top: 10px;
+  font-size: clamp(36px, 6vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.onboard-card p {
+  margin-top: 12px;
+  color: #b7c3c8;
+  line-height: 1.6;
+}
+
+.onboard-kicker {
+  color: #f0b429 !important;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.onboard-card .stage-iris {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+}
+
+.onboard-dots {
+  display: flex;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.dot.on {
+  width: 22px;
+  background: #f0b429;
+}
+
+.onboard-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.onboard-skip {
+  color: #b7c3c8;
+  padding: 10px 4px;
+}
+
+.onboard-next {
+  width: auto;
+  min-width: 160px;
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

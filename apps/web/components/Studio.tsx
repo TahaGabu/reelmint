@@ -2,18 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { moderationError } from "@/lib/moderation";
 import { PRESETS, type AspectRatio } from "@/lib/presets";
+import {
+  clipsRemaining,
+  DAILY_LIMIT,
+  outputUrl,
+  readClip,
+  replicateReady,
+  returnClip,
+  startClip,
+  takeClip,
+} from "@/lib/replicate-browser";
 
-const DEVICE_KEY = "reelmint-device";
 const ASPECTS: AspectRatio[] = ["9:16", "1:1", "16:9"];
-
-function localDeviceId(): string {
-  const existing = localStorage.getItem(DEVICE_KEY);
-  if (existing && /^[A-Za-z0-9_-]{8,64}$/.test(existing)) return existing;
-  const created = crypto.randomUUID().replace(/-/g, "");
-  localStorage.setItem(DEVICE_KEY, created);
-  return created;
-}
 
 export function Studio({
   initialPrompt,
@@ -34,50 +36,33 @@ export function Studio({
 
   useEffect(() => {
     mounted.current = true;
-    const id = localDeviceId();
-    fetch(`/api/credits?deviceId=${id}`)
-      .then((response) => response.json())
-      .then((body) => {
-        if (!mounted.current) return;
-        if (typeof body.remaining === "number") setRemaining(body.remaining);
-        if (typeof body.limit === "number") setLimit(body.limit);
-      })
-      .catch(() => undefined);
+    setRemaining(clipsRemaining());
+    setLimit(DAILY_LIMIT);
     return () => {
       mounted.current = false;
     };
   }, []);
 
-  async function poll(id: string, device: string) {
+  async function poll(id: string) {
     for (let attempt = 0; attempt < 90; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 2000));
       if (!mounted.current) return;
-      const response = await fetch(`/api/jobs/${id}?deviceId=${device}`);
-      const body = await response.json().catch(() => ({}));
+      const body = await readClip(id);
       if (!mounted.current) return;
-      if (typeof body.remaining === "number") setRemaining(body.remaining);
-      if (!response.ok && body.status !== "processing") {
-        setError(typeof body.error === "string" ? body.error : "Video generation failed.");
-        setStatus("The clip did not finish.");
-        setBusy(false);
-        return;
-      }
-      if (body.status === "succeeded" && typeof body.mediaPath === "string") {
-        setMediaPath(body.mediaPath);
+      if (body.status === "succeeded") {
+        const url = outputUrl(body.output);
+        if (!url) throw new Error("Replicate finished without a video file.");
+        setMediaPath(url);
         setStatus("Your clip is ready.");
         setBusy(false);
         return;
       }
-      if (body.status === "failed") {
-        setError(typeof body.error === "string" ? body.error : "Video generation failed.");
-        setStatus("The clip did not finish.");
-        setBusy(false);
-        return;
+      if (body.status === "failed" || body.status === "canceled") {
+        throw new Error(typeof body.error === "string" ? body.error : "Video generation failed.");
       }
-      setStatus("Replicate is rendering the 5 second clip.");
+      setStatus("This page is waiting on Replicate.");
     }
-    setError("The render took too long. Check again in a minute.");
-    setBusy(false);
+    throw new Error("The render took too long. Check again in a minute.");
   }
 
   async function onGenerate() {
@@ -88,36 +73,43 @@ export function Studio({
       setError("Enter a prompt of at least 3 characters.");
       return;
     }
+    const blocked = moderationError(text);
+    if (blocked) {
+      setError(blocked);
+      return;
+    }
+    if (!replicateReady()) {
+      setError("Add NEXT_PUBLIC_REPLICATE_API_TOKEN to apps/web/.env.local, then restart the site.");
+      return;
+    }
+    if (clipsRemaining() <= 0) {
+      setRemaining(0);
+      setError("Today's free clips are used up. The allowance resets tomorrow.");
+      return;
+    }
     setBusy(true);
-    setStatus("Sending the prompt to Replicate.");
-    const device = localDeviceId();
+    setRemaining(takeClip());
+    setStatus("This page is sending the shot to Replicate.");
     try {
-      const response = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: text, deviceId: device, aspectRatio: aspect }),
-      });
-      const body = await response.json().catch(() => ({}));
-      if (typeof body.remaining === "number") setRemaining(body.remaining);
-      if (!response.ok) {
-        setError(typeof body.error === "string" ? body.error : "Generation failed.");
-        setStatus("Nothing was rendered.");
-        setBusy(false);
-        return;
-      }
+      const prediction = await startClip(text, aspect);
       setStatus("Replicate accepted the clip.");
-      await poll(String(body.id), device);
+      await poll(prediction.id);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not reach the server.");
+      setRemaining(returnClip());
+      setError(cause instanceof Error ? cause.message : "Could not reach Replicate.");
+      setStatus("Nothing was rendered.");
       setBusy(false);
     }
   }
 
+  const frameClass =
+    aspect === "16:9" ? "aspect-video" : aspect === "1:1" ? "aspect-square" : "aspect-[9/16]";
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]">
-      <section className="rounded-3xl border border-white/10 bg-[#0d1e2c]/85 p-5">
-        <label htmlFor="prompt" className="text-sm text-[#d5e4ee]">
-          Prompt
+    <div className="studio-stage">
+      <section className="slate-card">
+        <label htmlFor="prompt" className="text-sm tracking-wide text-[#f6f1e7]">
+          The shot
         </label>
         <textarea
           id="prompt"
@@ -126,14 +118,14 @@ export function Studio({
           maxLength={1000}
           rows={6}
           placeholder="Describe one 5-second shot."
-          className="mt-2 w-full rounded-2xl border border-white/10 bg-[#051018] px-3 py-3 outline-none focus:border-[#70e2d2]"
+          className="prompt-field"
         />
         <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Prompt presets">
           {PRESETS.map((preset) => (
             <button
               key={preset.id}
               type="button"
-              className="rounded-full border border-white/15 px-3 py-1.5 text-sm hover:border-[#70e2d2] hover:text-[#70e2d2]"
+              className="chip"
               onClick={() => {
                 setPrompt(preset.prompt);
                 setAspect(preset.aspect);
@@ -149,48 +141,53 @@ export function Studio({
               key={option}
               type="button"
               aria-pressed={aspect === option}
-              className={`rounded-full px-3 py-1.5 text-sm ${aspect === option ? "bg-[#70e2d2] text-[#062028]" : "border border-white/15"}`}
+              className="aspect-pill"
               onClick={() => setAspect(option)}
             >
               {option}
             </button>
           ))}
         </div>
-        <p className="mt-4 text-sm text-[#91a9ba]">
+        <p className="mt-4 text-sm text-[#b7c3c8]">
           {remaining === null ? "Checking free clips." : `${remaining} of ${limit} free clips left today.`}
         </p>
-        <button
-          type="button"
-          onClick={onGenerate}
-          disabled={busy || remaining === 0}
-          className="mt-4 w-full rounded-2xl bg-[#70e2d2] px-4 py-3 font-bold text-[#062028] disabled:cursor-wait disabled:opacity-60"
-        >
-          {busy ? "Rendering…" : "Generate video"}
+        <button type="button" onClick={onGenerate} disabled={busy || remaining === 0} className="mint-btn">
+          {busy ? "Developing the shot" : "Develop this shot"}
         </button>
-        <p role="status" className="mt-3 text-sm text-[#d5e4ee]">
+        <p role="status" className="mt-3 text-sm text-[#f6f1e7]">
           {status}
         </p>
         {error ? (
-          <p role="alert" className="mt-2 text-sm text-[#ff877c]">
+          <p role="alert" className="mt-2 text-sm text-[#ffb4a2]">
             {error}
           </p>
         ) : null}
       </section>
 
-      <section className="rounded-3xl border border-white/10 bg-[#0d1e2c]/85 p-5">
-        <p className="text-[11px] uppercase tracking-[0.16em] text-[#70e2d2]">Result</p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight">{mediaPath ? "Ready to play" : "No clip yet"}</h2>
+      <section className={`gate-card ${busy ? "is-live" : ""} ${mediaPath ? "is-ready" : ""}`}>
+        <p className="text-[11px] uppercase tracking-[0.22em] text-[#f0b429]">The gate</p>
+        <h2 className="mt-1 text-2xl font-semibold tracking-tight">{mediaPath ? "The shot is developed" : busy ? "Light is moving" : "Waiting for a prompt"}</h2>
         {mediaPath ? (
           <>
-            <video className="mt-4 aspect-[9/16] w-full rounded-2xl bg-black" controls playsInline src={mediaPath} />
-            <a className="mt-4 inline-block rounded-full border border-[#70e2d2]/40 px-4 py-2 text-sm text-[#70e2d2]" href={mediaPath} download>
-              Download MP4
+            <div className="gate-frame">
+              <video className={`gate-video ${frameClass}`} controls playsInline src={mediaPath} />
+            </div>
+            <a className="download-link" href={mediaPath} download>
+              Take the MP4
             </a>
           </>
         ) : (
-          <p className="mt-4 text-sm leading-6 text-[#91a9ba]">
-            The finished file stays on this server. A small Made with ReelMint mark is burned in when FFmpeg is available.
-          </p>
+          <div className="gate-frame">
+            <div className="empty-stage">
+              <div className="stage-iris" aria-hidden="true" />
+              {busy ? <div className="gate-scan" aria-hidden="true" /> : null}
+            </div>
+            <p className="px-4 pb-4 text-center text-sm leading-6 text-[#b7c3c8]">
+              {busy
+                ? "The gate is exposing a 5-second frame. Stay on this page."
+                : "When the shot is ready, it plays from Replicate. This page sends the request itself."}
+            </p>
+          </div>
         )}
       </section>
     </div>
