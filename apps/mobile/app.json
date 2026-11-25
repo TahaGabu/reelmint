@@ -13,7 +13,14 @@
     },
     "android": {
       "package": "com.reelmint.app",
+      "versionCode": 1,
       "usesCleartextTraffic": true,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.RECORD_AUDIO"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#07121d",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -26,7 +33,8 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-video"
+      "expo-video",
+      "expo-sharing"
     ]
   }
 }

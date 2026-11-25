@@ -7,22 +7,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
   const preset = presetById(params.preset);
   return (
     <GetStarted>
-    <section className="mx-auto w-full max-w-6xl px-4 py-8">
-      <div className="reel-hero">
-        <div className="reel-hero-iris" aria-hidden="true" />
-        <p className="text-[11px] uppercase tracking-[0.22em] text-[#f0b429]">Five seconds. One gate.</p>
-        <h1 className="relative mt-3 max-w-3xl text-5xl font-semibold tracking-tight sm:text-6xl">
-          <span className="line-rise">Light the frame.</span>
-          <span className="line-rise delay">Mint the reel.</span>
-        </h1>
-        <p className="relative mt-4 max-w-xl leading-7 text-[#b7c3c8]">
-          ReelMint develops a single 5-second shot from your prompt with prunaai/p-video. This page and the Android app each send that shot to Replicate themselves.
-        </p>
-      </div>
-      <div className="mt-6">
+      <section className="page">
+        <div className="hero">
+          <p className="eyebrow">Free AI video · 3 clips a day</p>
+          <h1>
+            <span className="line-rise">Type a scene.</span>
+            <span className="line-rise delay">Get a 5-second film.</span>
+          </h1>
+          <p className="hero-lede">Cinematic 1080p clips with sound for Reels, Shorts, and Status. No account and nothing to install.</p>
+        </div>
         <Studio initialPrompt={preset?.prompt ?? ""} initialAspect={preset?.aspect ?? "9:16"} />
-      </div>
-    </section>
+      </section>
     </GetStarted>
   );
 }

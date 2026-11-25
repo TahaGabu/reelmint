@@ -1,390 +1,165 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { StatusBar } from "expo-status-bar";
-import { useVideoPlayer, VideoView } from "expo-video";
-import { useEffect, useRef, useState } from "react";
-import {
-  clipsRemaining,
-  DAILY_LIMIT,
-  moderationError,
-  outputUrl,
-  readClip,
-  replicateReady,
-  returnClip,
-  startClip,
-  takeClip,
-} from "./replicate";
-import {
-  Animated,
-  Easing,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
+
+import type { LegalDoc } from "./legal";
+import { deleteAllClips, deleteClip, listClips, type SavedClip } from "./library";
+import { CLIP_REASONS, PROBLEM_REASONS } from "./report";
+import { ClipViewer } from "./screens/ClipViewer";
+import { CreateScreen } from "./screens/CreateScreen";
+import { LibraryScreen } from "./screens/LibraryScreen";
+import { Onboarding } from "./screens/Onboarding";
+import { SettingsScreen } from "./screens/SettingsScreen";
+import { GUIDELINES } from "./legal";
+import { color, type } from "./theme";
+import { DocScreen, Icon, ReportSheet, type IconName } from "./ui";
 
 const ONBOARD_KEY = "reelmint-onboarded";
 
-const INTRO = [
-  {
-    kicker: "Welcome",
-    title: "Light the frame.",
-    body: "ReelMint is a small film gate. You describe one shot, and it comes back as a 5-second clip.",
-  },
-  {
-    kicker: "The shot",
-    title: "Write what the camera sees.",
-    body: "Pick a mood or type the light, the place, and the move. The frame is vertical, ready for a reel.",
-  },
-  {
-    kicker: "The gate",
-    title: "This phone calls Replicate.",
-    body: "The app sends the shot itself. Three free clips stay on this phone each day, then the count resets.",
-  },
-] as const;
+type Tab = "create" | "library" | "settings";
 
-const PRESETS = [
-  ["Motivational", "Vertical cinematic shot of a runner on an empty coastal road at sunrise, gold light, slow push-in, no text, no logos"],
-  ["Anime", "Original anime-style night market in the rain, a young adult with a paper umbrella walking past neon food stalls, gentle camera follow, no text"],
-  ["Devotional", "Quiet stone courtyard at dusk, rows of oil lamps and marigold flowers, soft smoke, slow respectful camera drift, no people, no text"],
-  ["Product", "A matte amber glass bottle on wet black stone, studio light, tiny water droplets, slow orbit, premium commercial look, no label text"],
-  ["Facts", "Macro cinematic shot of a human eye blinking in cool blue light, clean science-documentary style, shallow depth of field, no text"],
-] as const;
+const TABS: { id: Tab; label: string; icon: IconName; iconOn: IconName }[] = [
+  { id: "create", label: "Create", icon: "add-circle-outline", iconOn: "add-circle" },
+  { id: "library", label: "Library", icon: "albums-outline", iconOn: "albums" },
+  { id: "settings", label: "Settings", icon: "settings-outline", iconOn: "settings" },
+];
 
-function Intro({ onDone }: { onDone: () => void }) {
-  const [step, setStep] = useState(0);
-  const slide = INTRO[step];
-  const last = step === INTRO.length - 1;
+type Report = { kind: "clip"; clip: SavedClip } | { kind: "problem" } | null;
 
-  async function finish() {
+function TabBar({ tab, onChange, badge }: { tab: Tab; onChange: (tab: Tab) => void; badge: number }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 10) }]} accessibilityRole="tablist">
+      {TABS.map((item) => {
+        const on = tab === item.id;
+        return (
+          <Pressable key={item.id} onPress={() => onChange(item.id)} style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={item.label}>
+            <View style={[styles.tabIcon, on && styles.tabIconOn]}>
+              <Icon name={on ? item.iconOn : item.icon} size={22} tint={on ? color.lamp : color.dim} />
+              {item.id === "library" && badge > 0 ? <View style={styles.badge} /> : null}
+            </View>
+            <Text style={[styles.tabText, on && { color: color.paper }]}>{item.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function Main() {
+  const [screen, setScreen] = useState<"boot" | "intro" | "app">("boot");
+  const [tab, setTab] = useState<Tab>("create");
+  const [clips, setClips] = useState<SavedClip[]>([]);
+  const [fresh, setFresh] = useState(0);
+  const [open, setOpen] = useState<SavedClip | null>(null);
+  const [doc, setDoc] = useState<LegalDoc | null>(null);
+  const [report, setReport] = useState<Report>(null);
+  const [removedId, setRemovedId] = useState<string | null>(null);
+
+  const refresh = useCallback(() => listClips().then(setClips), []);
+
+  useEffect(() => {
+    AsyncStorage.getItem(ONBOARD_KEY).then((saved) => setScreen(saved === "1" ? "app" : "intro"));
+    refresh();
+  }, [refresh]);
+
+  async function finishIntro() {
     await AsyncStorage.setItem(ONBOARD_KEY, "1");
-    onDone();
+    setScreen("app");
   }
 
-  return (
-    <View style={styles.intro}>
-      <Text style={styles.kicker}>{slide.kicker}</Text>
-      <Text style={styles.title}>{slide.title}</Text>
-      <Text style={styles.lede}>{slide.body}</Text>
-      <View style={styles.dots}>
-        {INTRO.map((item, index) => (
-          <View key={item.kicker} style={[styles.dot, index === step && styles.dotOn]} />
-        ))}
-      </View>
-      <View style={styles.introActions}>
-        <Pressable onPress={finish}>
-          <Text style={styles.secondaryText}>Skip</Text>
-        </Pressable>
-        <Pressable style={styles.primary} onPress={() => (last ? finish() : setStep(step + 1))}>
-          <Text style={styles.primaryText}>{last ? "Start creating" : "Next"}</Text>
-        </Pressable>
-      </View>
-      <Gate spinning={false} />
-    </View>
-  );
-}
+  function changeTab(next: Tab) {
+    if (next === "library") setFresh(0);
+    setTab(next);
+  }
 
-function Gate({ spinning }: { spinning: boolean }) {
-  const spin = useRef(new Animated.Value(0)).current;
-  const scan = useRef(new Animated.Value(0)).current;
+  async function removeClip(clip: SavedClip) {
+    setClips(await deleteClip(clip.id));
+    setRemovedId(clip.id);
+    setOpen(null);
+  }
 
-  useEffect(() => {
-    spin.setValue(0);
-    const loop = Animated.loop(
-      Animated.timing(spin, {
-        toValue: 1,
-        duration: spinning ? 1400 : 9000,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [spin, spinning]);
-
-  useEffect(() => {
-    if (!spinning) return;
-    scan.setValue(0);
-    const loop = Animated.loop(
-      Animated.timing(scan, {
-        toValue: 1,
-        duration: 1700,
-        easing: Easing.inOut(Easing.quad),
-        useNativeDriver: true,
-      }),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [scan, spinning]);
-
-  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
-  const translateY = scan.interpolate({ inputRange: [0, 1], outputRange: [-30, 210] });
+  const reportClip = report?.kind === "clip" ? report.clip : null;
 
   return (
-    <View style={styles.gate}>
-      <Animated.View style={[styles.iris, { transform: [{ rotate }] }]}>
-        {Array.from({ length: 6 }, (_, index) => (
-          <View key={index} style={[styles.blade, { transform: [{ rotate: `${index * 60}deg` }] }]} />
-        ))}
-      </Animated.View>
-      {spinning ? <Animated.View pointerEvents="none" style={[styles.scan, { transform: [{ translateY }] }]} /> : null}
+    <View style={styles.screen}>
+      <StatusBar style="light" />
+      {screen === "intro" ? <Onboarding onDone={finishIntro} onDoc={setDoc} /> : null}
+      {screen === "app" ? (
+        <>
+          <View style={[styles.page, tab !== "create" && styles.hidden]}>
+            <CreateScreen
+              removedId={removedId}
+              onSaved={() => {
+                refresh();
+                setFresh((count) => count + 1);
+              }}
+              onReport={(clip) => setReport({ kind: "clip", clip })}
+              onOpenLibrary={() => changeTab("library")}
+              onOpenGuidelines={() => setDoc(GUIDELINES)}
+            />
+          </View>
+          <View style={[styles.page, tab !== "library" && styles.hidden]}>
+            {tab === "library" ? <LibraryScreen clips={clips} onOpen={setOpen} onCreate={() => changeTab("create")} /> : null}
+          </View>
+          <View style={[styles.page, tab !== "settings" && styles.hidden]}>
+            {tab === "settings" ? (
+              <SettingsScreen
+                clipCount={clips.length}
+                onDoc={setDoc}
+                onProblem={() => setReport({ kind: "problem" })}
+                onDeleteAll={async () => {
+                  await deleteAllClips();
+                  refresh();
+                }}
+                onReplayIntro={() => setScreen("intro")}
+              />
+            ) : null}
+          </View>
+          <TabBar tab={tab} onChange={changeTab} badge={fresh} />
+        </>
+      ) : null}
+
+      <ClipViewer clip={open} onClose={() => setOpen(null)} onReport={(clip) => setReport({ kind: "clip", clip })} onDelete={removeClip} />
+      <ReportSheet
+        visible={report !== null}
+        onClose={() => setReport(null)}
+        title={report?.kind === "clip" ? "Report this clip" : "Report a problem"}
+        reasons={report?.kind === "clip" ? CLIP_REASONS : PROBLEM_REASONS}
+        base={reportClip ? { kind: "clip", clipId: reportClip.id, prompt: reportClip.prompt } : { kind: "problem" }}
+        onSent={() => {
+          if (reportClip) removeClip(reportClip);
+        }}
+      />
+      <DocScreen doc={doc} onClose={() => setDoc(null)} />
     </View>
   );
-}
-
-function Clip({ url }: { url: string }) {
-  const player = useVideoPlayer(url, (item) => {
-    item.loop = true;
-  });
-  return <VideoView player={player} style={styles.video} nativeControls contentFit="contain" />;
 }
 
 export default function App() {
-  const [screen, setScreen] = useState<"boot" | "intro" | "studio">("boot");
-  const [prompt, setPrompt] = useState<string>(PRESETS[0][1]);
-  const [status, setStatus] = useState("This phone sends the shot straight to Replicate.");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [remaining, setRemaining] = useState<number | null>(null);
-  const [videoUrl, setVideoUrl] = useState("");
-  const enter = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.timing(enter, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [enter]);
-
-  useEffect(() => {
-    AsyncStorage.getItem(ONBOARD_KEY).then((saved) => {
-      setScreen(saved === "1" ? "studio" : "intro");
-    });
-    clipsRemaining().then(setRemaining);
-  }, []);
-
-  async function generate() {
-    const text = prompt.trim();
-    if (text.length < 3) {
-      setError("Enter a prompt of at least 3 characters.");
-      return;
-    }
-    const blocked = moderationError(text);
-    if (blocked) {
-      setError(blocked);
-      return;
-    }
-    if (!replicateReady()) {
-      setError("This build is missing the Replicate token.");
-      return;
-    }
-    const left = await clipsRemaining();
-    if (left <= 0) {
-      setRemaining(0);
-      setError("Today's free clips are used up. The allowance resets tomorrow.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    setVideoUrl("");
-    setRemaining(await takeClip());
-    setStatus("This phone is sending the shot to Replicate.");
-    try {
-      const prediction = await startClip(text, "9:16");
-      for (let attempt = 0; attempt < 90; attempt += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-        const job = await readClip(prediction.id);
-        if (job.status === "succeeded") {
-          const url = outputUrl(job.output);
-          if (!url) throw new Error("Replicate finished without a video file.");
-          setVideoUrl(url);
-          setStatus("Your clip is ready.");
-          setBusy(false);
-          return;
-        }
-        if (job.status === "failed" || job.status === "canceled") {
-          throw new Error(typeof job.error === "string" ? job.error : "Video generation failed.");
-        }
-        setStatus("This phone is waiting on Replicate.");
-      }
-      throw new Error("The render took too long.");
-    } catch (cause) {
-      setRemaining(await returnClip());
-      setError(cause instanceof Error ? cause.message : "Could not reach Replicate.");
-      setStatus("Nothing was rendered.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const rise = enter.interpolate({ inputRange: [0, 1], outputRange: [18, 0] });
-
-  if (screen === "boot") return <View style={styles.screen} />;
-  if (screen === "intro") return <Intro onDone={() => setScreen("studio")} />;
-
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <View style={styles.glow} pointerEvents="none" />
-      <Animated.View style={{ opacity: enter, transform: [{ translateY: rise }] }}>
-        <Text style={styles.kicker}>FIVE SECONDS · ONE GATE</Text>
-        <Text style={styles.title}>Light the frame.</Text>
-        <Text style={styles.accent}>Mint the reel.</Text>
-        <Text style={styles.lede}>This phone sends each shot to Replicate. A clip is 5 seconds.</Text>
-
-        <View style={styles.card}>
-          <View style={styles.sprocket} />
-          <Text style={styles.meta}>
-            {remaining === null ? "Checking free clips." : `${remaining} of ${DAILY_LIMIT} free clips left today.`}
-          </Text>
-
-          <Text style={styles.label}>The shot</Text>
-          <TextInput
-            value={prompt}
-            onChangeText={setPrompt}
-            multiline
-            style={[styles.input, styles.prompt]}
-            placeholder="Describe one 5-second shot."
-            placeholderTextColor="#8d8476"
-          />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.presets}>
-            {PRESETS.map(([label, value]) => (
-              <Pressable key={label} style={styles.chip} onPress={() => setPrompt(value)}>
-                <Text style={styles.chipText}>{label}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-
-          <Pressable style={[styles.primary, busy && styles.disabled]} disabled={busy} onPress={generate}>
-            <Text style={styles.primaryText}>{busy ? "Developing the shot" : "Develop this shot"}</Text>
-          </Pressable>
-          <Text style={styles.status}>{status}</Text>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-        </View>
-
-        <View style={styles.stageCard}>
-          <Text style={styles.kicker}>{videoUrl ? "DEVELOPED" : busy ? "EXPOSING" : "THE GATE"}</Text>
-          {videoUrl ? (
-            <View style={styles.player}>
-              <Clip url={videoUrl} />
-            </View>
-          ) : (
-            <Gate spinning={busy} />
-          )}
-        </View>
-      </Animated.View>
-      <StatusBar style="light" />
-    </ScrollView>
+    <SafeAreaProvider>
+      <Main />
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#07060b" },
-  intro: { flex: 1, backgroundColor: "#07060b", padding: 24, paddingTop: 72 },
-  dots: { flexDirection: "row", gap: 8, marginTop: 22 },
-  dot: { width: 8, height: 8, borderRadius: 99, backgroundColor: "rgba(255,255,255,0.2)" },
-  dotOn: { width: 22, backgroundColor: "#f0b429" },
-  introActions: { marginTop: 22, gap: 16 },
-  content: { padding: 20, paddingTop: 58, paddingBottom: 48 },
-  glow: {
-    position: "absolute",
-    top: -80,
-    right: -40,
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: "rgba(240,180,41,0.16)",
+  screen: { flex: 1, backgroundColor: color.ink },
+  page: { flex: 1 },
+  hidden: { display: "none" },
+  tabBar: {
+    flexDirection: "row",
+    paddingTop: 8,
+    backgroundColor: "rgba(15,14,21,0.98)",
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: color.lineStrong,
   },
-  kicker: { color: "#f0b429", letterSpacing: 2.4, fontSize: 11, fontWeight: "700" },
-  title: { color: "#f6f1e7", fontSize: 40, fontWeight: "700", marginTop: 8 },
-  accent: { color: "#7ef0d8", fontSize: 40, fontWeight: "700" },
-  lede: { color: "#b7c3c8", marginTop: 8, lineHeight: 22, marginBottom: 18 },
-  card: {
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
-    backgroundColor: "rgba(12,14,20,0.92)",
-    padding: 16,
-    paddingLeft: 28,
-    overflow: "hidden",
-  },
-  sprocket: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 14,
-    backgroundColor: "rgba(240,180,41,0.55)",
-  },
-  label: { color: "#f6f1e7", marginTop: 16, marginBottom: 8 },
-  input: {
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "#05060a",
-    color: "#f6f1e7",
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-  },
-  prompt: { minHeight: 120, textAlignVertical: "top" },
-  presets: { gap: 8, paddingVertical: 12 },
-  chip: {
-    borderWidth: 1,
-    borderColor: "rgba(240,180,41,0.45)",
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: "rgba(240,180,41,0.08)",
-  },
-  chipText: { color: "#f6f1e7" },
-  primary: {
-    backgroundColor: "#f0b429",
-    borderRadius: 18,
-    paddingVertical: 15,
-    alignItems: "center",
-    marginTop: 4,
-  },
-  primaryText: { color: "#1a1206", fontWeight: "800", fontSize: 16 },
-  secondary: {
-    marginTop: 10,
-    alignSelf: "flex-start",
-    borderColor: "rgba(126,240,216,0.5)",
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  secondaryText: { color: "#7ef0d8" },
-  disabled: { opacity: 0.65 },
-  status: { color: "#f6f1e7", marginTop: 12 },
-  error: { color: "#ffb4a2", marginTop: 8 },
-  meta: { color: "#b7c3c8", marginTop: 8 },
-  stageCard: { marginTop: 18 },
-  gate: {
-    marginTop: 14,
-    height: 280,
-    borderRadius: 28,
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#05060a",
-    borderWidth: 1,
-    borderColor: "rgba(126,240,216,0.25)",
-  },
-  iris: { width: 150, height: 150, alignItems: "center", justifyContent: "center" },
-  blade: {
-    position: "absolute",
-    width: 16,
-    height: 64,
-    left: 67,
-    top: 43,
-    borderRadius: 8,
-    backgroundColor: "rgba(240,180,41,0.88)",
-  },
-  scan: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    height: 48,
-    backgroundColor: "rgba(126,240,216,0.18)",
-  },
-  player: { marginTop: 14, borderRadius: 28, overflow: "hidden", backgroundColor: "black" },
-  video: { width: "100%", aspectRatio: 9 / 16 },
+  tab: { flex: 1, alignItems: "center", gap: 3 },
+  tabIcon: { width: 56, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  tabIconOn: { backgroundColor: color.lampSoft },
+  tabText: { ...type.small, fontSize: 12, color: color.dim, fontWeight: "700" },
+  badge: { position: "absolute", top: 3, right: 14, width: 8, height: 8, borderRadius: 4, backgroundColor: color.mint },
 });

@@ -1,29 +1,38 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { Icon } from "@/components/Icon";
 
 const links = [
   ["/", "Create"],
+  ["/library", "Library"],
   ["/templates", "Templates"],
-  ["/about", "About"],
 ];
 
 export function SiteHeader() {
+  const path = usePathname();
   return (
-    <header className="border-b border-white/10 bg-[#06111a]/80 backdrop-blur">
-      <div className="mx-auto flex h-[72px] w-full max-w-6xl items-center justify-between gap-4 px-4">
-        <Link href="/" className="flex items-center gap-3">
-          <span className="brand-iris" aria-hidden="true" />
-          <span>
-            <span className="block text-[10px] uppercase tracking-[0.16em] text-[#70e2d2]">Free AI video</span>
-            <strong className="block text-sm">ReelMint</strong>
+    <header className="site-header">
+      <div className="site-header-inner">
+        <Link href="/" className="brand" aria-label="ReelMint home">
+          <span className="brand-mark" aria-hidden="true">
+            <span className="brand-iris" />
           </span>
+          <span className="brand-name">ReelMint</span>
         </Link>
-        <nav className="flex items-center gap-4 text-sm text-[#d5e4ee]">
+        <nav aria-label="Main" className="nav">
           {links.map(([href, label]) => (
-            <Link key={href} href={href} className="hover:text-[#70e2d2]">
+            <Link key={href} href={href} className="nav-link" aria-current={path === href ? "page" : undefined}>
               {label}
             </Link>
           ))}
         </nav>
+        <Link href="/" className="btn btn-primary btn-sm header-cta">
+          <Icon name="sparkles" size={14} />
+          <span>New clip</span>
+        </Link>
       </div>
     </header>
   );

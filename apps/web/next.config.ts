@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
         source: "/replicate/:path*",
         destination: "https://api.replicate.com/:path*",
       },
+      {
+        source: "/replicate-files/:path*",
+        destination: "https://replicate.delivery/:path*",
+      },
     ];
   },
 };

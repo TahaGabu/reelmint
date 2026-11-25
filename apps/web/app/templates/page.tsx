@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Icon } from "@/components/Icon";
 import { LANDINGS, PRESETS } from "@/lib/presets";
 
 export const metadata: Metadata = {
@@ -8,29 +9,43 @@ export const metadata: Metadata = {
   description: "Vertical video prompts for Shorts, Reels, anime, Hindi stories, and status clips.",
 };
 
+const TINTS: Record<string, string> = {
+  motivational: "linear-gradient(135deg,#f0b429,#a3471f)",
+  anime: "linear-gradient(135deg,#ff7eb6,#4b2bd6)",
+  devotional: "linear-gradient(135deg,#ffb347,#7a2e0e)",
+  product: "linear-gradient(135deg,#7ef0d8,#145a64)",
+  facts: "linear-gradient(135deg,#6fb7ff,#1b2c7a)",
+  hindi: "linear-gradient(135deg,#ffcf7e,#5c3a14)",
+  status: "linear-gradient(135deg,#ffd166,#3b1d06)",
+};
+
 export default function TemplatesPage() {
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-8">
-      <h1 className="text-4xl font-semibold tracking-tight">Templates</h1>
-      <p className="mt-3 max-w-2xl text-[#91a9ba]">Pick a starting prompt, then change it before you render.</p>
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+    <section className="page">
+      <p className="eyebrow">Start faster</p>
+      <h1 className="page-title">Templates</h1>
+      <p className="hero-lede">Pick a starting prompt, then change any word before you generate.</p>
+      <div className="template-grid">
         {PRESETS.map((preset) => (
-          <Link key={preset.id} href={`/?preset=${preset.id}`} className="rounded-2xl border border-white/10 bg-[#0d1e2c]/80 p-4 hover:border-[#70e2d2]/50">
-            <h2 className="text-xl font-semibold">{preset.label}</h2>
-            <p className="mt-2 text-sm leading-6 text-[#91a9ba]">{preset.prompt}</p>
+          <Link key={preset.id} href={`/?preset=${preset.id}`} className="template-card">
+            <span className="template-art" style={{ background: TINTS[preset.id] }}>
+              <Icon name="play" size={18} />
+            </span>
+            <span>
+              <strong>{preset.label}</strong>
+              <span className="muted">{preset.prompt}</span>
+            </span>
           </Link>
         ))}
       </div>
-      <h2 className="mt-10 text-2xl font-semibold">Topic pages</h2>
-      <ul className="mt-4 grid gap-3">
+      <h2 className="section-title">Made for</h2>
+      <div className="topic-row">
         {LANDINGS.map((landing) => (
-          <li key={landing.slug}>
-            <Link className="text-[#70e2d2]" href={`/${landing.slug}`}>
-              {landing.title}
-            </Link>
-          </li>
+          <Link key={landing.slug} href={`/${landing.slug}`} className="topic">
+            {landing.title}
+          </Link>
         ))}
-      </ul>
+      </div>
     </section>
   );
 }

@@ -1,195 +1,320 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { Icon } from "@/components/Icon";
+import { ReportDialog } from "@/components/ReportDialog";
+import { clipSrc, deleteClip, saveClip, type SavedClip } from "@/lib/library-browser";
 import { moderationError } from "@/lib/moderation";
 import { PRESETS, type AspectRatio } from "@/lib/presets";
-import {
-  clipsRemaining,
-  DAILY_LIMIT,
-  outputUrl,
-  readClip,
-  replicateReady,
-  returnClip,
-  startClip,
-  takeClip,
-} from "@/lib/replicate-browser";
+import { cancelClip, clipsRemaining, DAILY_LIMIT, outputUrl, readClip, replicateReady, returnClip, startClip, takeClip } from "@/lib/replicate-browser";
 
-const ASPECTS: AspectRatio[] = ["9:16", "1:1", "16:9"];
+const ASPECTS: { id: AspectRatio; label: string }[] = [
+  { id: "9:16", label: "Reel" },
+  { id: "1:1", label: "Square" },
+  { id: "16:9", label: "Wide" },
+];
 
-export function Studio({
-  initialPrompt,
-  initialAspect = "9:16",
-}: {
-  initialPrompt: string;
-  initialAspect?: AspectRatio;
-}) {
+const TINTS: Record<string, string> = {
+  motivational: "linear-gradient(135deg,#f0b429,#a3471f)",
+  anime: "linear-gradient(135deg,#ff7eb6,#4b2bd6)",
+  devotional: "linear-gradient(135deg,#ffb347,#7a2e0e)",
+  product: "linear-gradient(135deg,#7ef0d8,#145a64)",
+  facts: "linear-gradient(135deg,#6fb7ff,#1b2c7a)",
+  hindi: "linear-gradient(135deg,#ffcf7e,#5c3a14)",
+  status: "linear-gradient(135deg,#ffd166,#3b1d06)",
+};
+
+const MAX_PROMPT = 600;
+const EXPECTED_SECONDS = 60;
+
+type Phase = { name: "compose" } | { name: "rendering"; id: string | null; startedAt: number } | { name: "done"; clip: SavedClip; src: string };
+
+function stageFor(seconds: number) {
+  if (seconds < 6) return "Sending your shot";
+  if (seconds < 20) return "Composing the frame";
+  if (seconds < 40) return "Rendering motion";
+  if (seconds < 55) return "Adding sound";
+  return "Finishing up";
+}
+
+function clock(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+export function Studio({ initialPrompt, initialAspect = "9:16" }: { initialPrompt: string; initialAspect?: AspectRatio }) {
   const [prompt, setPrompt] = useState(initialPrompt);
   const [aspect, setAspect] = useState<AspectRatio>(initialAspect);
   const [remaining, setRemaining] = useState<number | null>(null);
-  const [limit, setLimit] = useState(3);
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState("A clip is one 5-second shot from prunaai/p-video.");
+  const [phase, setPhase] = useState<Phase>({ name: "compose" });
+  const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState("");
-  const [mediaPath, setMediaPath] = useState("");
-  const mounted = useRef(true);
+  const [reporting, setReporting] = useState(false);
+  const [shared, setShared] = useState(false);
+  const cancelled = useRef(false);
+  const reported = useRef(false);
 
   useEffect(() => {
-    mounted.current = true;
     setRemaining(clipsRemaining());
-    setLimit(DAILY_LIMIT);
-    return () => {
-      mounted.current = false;
-    };
   }, []);
 
-  async function poll(id: string) {
-    for (let attempt = 0; attempt < 90; attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-      if (!mounted.current) return;
-      const body = await readClip(id);
-      if (!mounted.current) return;
-      if (body.status === "succeeded") {
-        const url = outputUrl(body.output);
-        if (!url) throw new Error("Replicate finished without a video file.");
-        setMediaPath(url);
-        setStatus("Your clip is ready.");
-        setBusy(false);
-        return;
-      }
-      if (body.status === "failed" || body.status === "canceled") {
-        throw new Error(typeof body.error === "string" ? body.error : "Video generation failed.");
-      }
-      setStatus("This page is waiting on Replicate.");
-    }
-    throw new Error("The render took too long. Check again in a minute.");
-  }
+  useEffect(() => {
+    if (phase.name !== "rendering") return;
+    const timer = setInterval(() => setElapsed(Math.round((Date.now() - phase.startedAt) / 1000)), 500);
+    return () => clearInterval(timer);
+  }, [phase]);
 
-  async function onGenerate() {
+  const text = prompt.trim();
+  const outOfClips = remaining === 0;
+  const progress = phase.name === "rendering" ? Math.min(0.92, 1 - Math.exp(-elapsed / (EXPECTED_SECONDS * 0.55))) : 0;
+
+  async function generate() {
     setError("");
-    setMediaPath("");
-    const text = prompt.trim();
-    if (text.length < 3) {
-      setError("Enter a prompt of at least 3 characters.");
-      return;
-    }
+    if (text.length < 3) return setError("Describe your shot in a few more words.");
     const blocked = moderationError(text);
-    if (blocked) {
-      setError(blocked);
-      return;
-    }
-    if (!replicateReady()) {
-      setError("Add NEXT_PUBLIC_REPLICATE_API_TOKEN to apps/web/.env.local, then restart the site.");
-      return;
-    }
-    if (clipsRemaining() <= 0) {
-      setRemaining(0);
-      setError("Today's free clips are used up. The allowance resets tomorrow.");
-      return;
-    }
-    setBusy(true);
+    if (blocked) return setError(blocked);
+    if (!replicateReady()) return setError("The video model is not configured on this site yet.");
+    if (clipsRemaining() <= 0) return setRemaining(0);
+
+    cancelled.current = false;
+    setElapsed(0);
+    setPhase({ name: "rendering", id: null, startedAt: Date.now() });
     setRemaining(takeClip());
-    setStatus("This page is sending the shot to Replicate.");
     try {
       const prediction = await startClip(text, aspect);
-      setStatus("Replicate accepted the clip.");
-      await poll(prediction.id);
+      setPhase((current) => (current.name === "rendering" ? { ...current, id: prediction.id } : current));
+      for (let attempt = 0; attempt < 120; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        if (cancelled.current) return;
+        const job = await readClip(prediction.id);
+        if (job.status === "succeeded") {
+          const url = outputUrl(job.output);
+          if (!url) throw new Error("The model finished without a video. Your clip was not counted.");
+          const clip = await saveClip(prediction.id, text, aspect, url);
+          if (cancelled.current) return;
+          setPhase({ name: "done", clip, src: clipSrc(clip) });
+          return;
+        }
+        if (job.status === "failed" || job.status === "canceled") {
+          throw new Error("The model could not make this clip. Try rewording the prompt. Your clip was not counted.");
+        }
+      }
+      throw new Error("This is taking longer than usual. Your clip was not counted.");
     } catch (cause) {
+      if (cancelled.current) return;
       setRemaining(returnClip());
-      setError(cause instanceof Error ? cause.message : "Could not reach Replicate.");
-      setStatus("Nothing was rendered.");
-      setBusy(false);
+      setError(cause instanceof Error ? cause.message : "Could not reach the video model. Check your connection.");
+      setPhase({ name: "compose" });
     }
   }
 
-  const frameClass =
-    aspect === "16:9" ? "aspect-video" : aspect === "1:1" ? "aspect-square" : "aspect-[9/16]";
+  async function cancel() {
+    cancelled.current = true;
+    if (phase.name === "rendering" && phase.id) await cancelClip(phase.id);
+    setRemaining(returnClip());
+    setPhase({ name: "compose" });
+  }
+
+  async function share(clip: SavedClip) {
+    try {
+      if (clip.blob && navigator.canShare?.({ files: [new File([clip.blob], "reelmint.mp4", { type: "video/mp4" })] })) {
+        await navigator.share({ files: [new File([clip.blob], "reelmint.mp4", { type: "video/mp4" })], title: "ReelMint clip" });
+        return;
+      }
+      await navigator.clipboard.writeText(clip.sourceUrl);
+      setShared(true);
+      setTimeout(() => setShared(false), 2200);
+    } catch {
+      /* the person closed the share sheet */
+    }
+  }
+
+  const frame = (value: AspectRatio) => (value === "16:9" ? "aspect-video" : value === "1:1" ? "aspect-square" : "aspect-[9/16]");
 
   return (
-    <div className="studio-stage">
-      <section className="slate-card">
-        <label htmlFor="prompt" className="text-sm tracking-wide text-[#f6f1e7]">
-          The shot
-        </label>
-        <textarea
-          id="prompt"
-          value={prompt}
-          onChange={(event) => setPrompt(event.target.value)}
-          maxLength={1000}
-          rows={6}
-          placeholder="Describe one 5-second shot."
-          className="prompt-field"
-        />
-        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Prompt presets">
+    <div className="studio">
+      <section className="panel composer" aria-labelledby="composer-title">
+        <div className="panel-head">
+          <h2 id="composer-title">Describe your shot</h2>
+          <span className="credit-pill" title="Free clips left today">
+            <Icon name="flash" size={14} />
+            {remaining ?? "–"}/{DAILY_LIMIT} today
+          </span>
+        </div>
+
+        <div className="prompt-box">
+          <label htmlFor="prompt" className="sr-only">
+            Prompt
+          </label>
+          <textarea
+            id="prompt"
+            value={prompt}
+            onChange={(event) => setPrompt(event.target.value.slice(0, MAX_PROMPT))}
+            rows={5}
+            placeholder="A lighthouse on a cliff at golden hour, waves crashing, slow drone push-in…"
+            disabled={phase.name === "rendering"}
+          />
+          <div className="prompt-foot">
+            <span>
+              {prompt.length}/{MAX_PROMPT}
+            </span>
+            {prompt ? (
+              <button type="button" onClick={() => setPrompt("")} disabled={phase.name === "rendering"}>
+                Clear
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        <p className="eyebrow mt-6">Start from a template</p>
+        <div className="templates" role="group" aria-label="Templates">
           {PRESETS.map((preset) => (
             <button
               key={preset.id}
               type="button"
-              className="chip"
+              className={`template ${prompt === preset.prompt ? "on" : ""}`}
+              style={{ background: TINTS[preset.id] }}
               onClick={() => {
                 setPrompt(preset.prompt);
                 setAspect(preset.aspect);
               }}
+              disabled={phase.name === "rendering"}
             >
-              {preset.label}
+              <Icon name="play" size={14} />
+              <span>{preset.label}</span>
             </button>
           ))}
         </div>
-        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Frame shape">
-          {ASPECTS.map((option) => (
+
+        <p className="eyebrow mt-6">Frame</p>
+        <div className="segment" role="radiogroup" aria-label="Frame shape">
+          {ASPECTS.map((item) => (
             <button
-              key={option}
+              key={item.id}
               type="button"
-              aria-pressed={aspect === option}
-              className="aspect-pill"
-              onClick={() => setAspect(option)}
+              role="radio"
+              aria-checked={aspect === item.id}
+              onClick={() => setAspect(item.id)}
+              disabled={phase.name === "rendering"}
             >
-              {option}
+              <span className={`ratio ratio-${item.id.replace(":", "-")}`} aria-hidden="true" />
+              <strong>{item.label}</strong>
+              <small>{item.id}</small>
             </button>
           ))}
         </div>
-        <p className="mt-4 text-sm text-[#b7c3c8]">
-          {remaining === null ? "Checking free clips." : `${remaining} of ${limit} free clips left today.`}
-        </p>
-        <button type="button" onClick={onGenerate} disabled={busy || remaining === 0} className="mint-btn">
-          {busy ? "Developing the shot" : "Develop this shot"}
-        </button>
-        <p role="status" className="mt-3 text-sm text-[#f6f1e7]">
-          {status}
-        </p>
+
         {error ? (
-          <p role="alert" className="mt-2 text-sm text-[#ffb4a2]">
+          <p role="alert" className="notice notice-error">
+            <Icon name="alert" />
             {error}
           </p>
         ) : null}
+        {outOfClips ? (
+          <p className="notice notice-limit">
+            <Icon name="flash" />
+            You have used today’s {DAILY_LIMIT} free clips. New clips unlock tomorrow.
+          </p>
+        ) : null}
+
+        <button type="button" className="btn btn-primary btn-lg mt-6 w-full" onClick={generate} disabled={phase.name === "rendering" || outOfClips || text.length < 3}>
+          <Icon name="sparkles" />
+          {phase.name === "rendering" ? "Generating…" : "Generate video"}
+        </button>
+        <p className="fine">
+          Videos are AI-generated. By generating you agree to our <Link href="/content-guidelines">content guidelines</Link> and <Link href="/terms">terms</Link>.
+        </p>
       </section>
 
-      <section className={`gate-card ${busy ? "is-live" : ""} ${mediaPath ? "is-ready" : ""}`}>
-        <p className="text-[11px] uppercase tracking-[0.22em] text-[#f0b429]">The gate</p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight">{mediaPath ? "The shot is developed" : busy ? "Light is moving" : "Waiting for a prompt"}</h2>
-        {mediaPath ? (
-          <>
-            <div className="gate-frame">
-              <video className={`gate-video ${frameClass}`} controls playsInline src={mediaPath} />
+      <section className="panel preview" aria-live="polite" aria-label="Preview">
+        {phase.name === "rendering" ? (
+          <div className="rendering">
+            <div className="iris iris-live" aria-hidden="true" />
+            <p className="eyebrow">Generating</p>
+            <h3>{stageFor(elapsed)}</h3>
+            <p className="muted">{clock(elapsed)} elapsed · usually about 1 minute</p>
+            <div className="track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+              <span style={{ width: `${progress * 100}%` }} />
             </div>
-            <a className="download-link" href={mediaPath} download>
-              Take the MP4
-            </a>
-          </>
+            <blockquote>“{text}”</blockquote>
+            <button type="button" className="btn btn-secondary" onClick={cancel}>
+              <Icon name="close" />
+              Cancel
+            </button>
+          </div>
+        ) : phase.name === "done" ? (
+          <div className="result">
+            <div className={`player ${frame(phase.clip.aspect)}`}>
+              <video src={phase.src} controls autoPlay loop playsInline />
+              <span className="ai-badge">
+                <Icon name="sparkles" size={12} />
+                AI-generated
+              </span>
+            </div>
+            <div className="result-actions">
+              <a className="btn btn-primary" href={phase.src} download={`reelmint-${phase.clip.id}.mp4`}>
+                <Icon name="download" />
+                Download
+              </a>
+              <button type="button" className="btn btn-secondary" onClick={() => share(phase.clip)}>
+                <Icon name="share" />
+                {shared ? "Link copied" : "Share"}
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={() => setReporting(true)}>
+                <Icon name="flag" />
+                Report
+              </button>
+            </div>
+            <div className="result-foot">
+              <Link href="/library">
+                <Icon name="library" size={16} />
+                Saved to your library
+              </Link>
+              <button type="button" onClick={() => setPhase({ name: "compose" })}>
+                <Icon name="plus" size={16} />
+                New clip
+              </button>
+            </div>
+          </div>
         ) : (
-          <div className="gate-frame">
-            <div className="empty-stage">
-              <div className="stage-iris" aria-hidden="true" />
-              {busy ? <div className="gate-scan" aria-hidden="true" /> : null}
-            </div>
-            <p className="px-4 pb-4 text-center text-sm leading-6 text-[#b7c3c8]">
-              {busy
-                ? "The gate is exposing a 5-second frame. Stay on this page."
-                : "When the shot is ready, it plays from Replicate. This page sends the request itself."}
-            </p>
+          <div className="idle">
+            <div className="iris" aria-hidden="true" />
+            <h3>Your clip appears here</h3>
+            <p className="muted">5 seconds · 1080p · with sound. Clips are saved to your library on this device.</p>
+            <ol className="steps">
+              <li>
+                <span>1</span>Describe the subject, place, light, and camera move
+              </li>
+              <li>
+                <span>2</span>Pick a frame for Reels, posts, or YouTube
+              </li>
+              <li>
+                <span>3</span>Generate, then download or share
+              </li>
+            </ol>
           </div>
         )}
       </section>
+      {phase.name === "done" ? (
+        <ReportDialog
+          open={reporting}
+          onClose={() => {
+            setReporting(false);
+            if (reported.current) {
+              reported.current = false;
+              setPhase({ name: "compose" });
+            }
+          }}
+          kind="clip"
+          clipId={phase.clip.id}
+          prompt={phase.clip.prompt}
+          onSent={() => {
+            reported.current = true;
+            deleteClip(phase.clip.id);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

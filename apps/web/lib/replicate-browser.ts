@@ -106,3 +106,7 @@ export async function startClip(prompt: string, aspect: string): Promise<ClipPre
 export async function readClip(id: string): Promise<ClipPrediction> {
   return replicate(`/v1/predictions/${id}`);
 }
+
+export async function cancelClip(id: string): Promise<void> {
+  await replicate(`/v1/predictions/${id}/cancel`, { method: "POST" }).catch(() => undefined);
+}

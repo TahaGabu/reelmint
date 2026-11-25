@@ -1,21 +1,31 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Contact", description: "How to reach the person running ReelMint." };
+import { SupportButton } from "@/components/SupportButton";
+
+export const metadata: Metadata = { title: "Support", description: "Get help with ReelMint or report a problem." };
 
 export default function ContactPage() {
   const email = process.env.CONTACT_EMAIL?.trim();
   return (
-    <article className="mx-auto w-full max-w-3xl px-4 py-8 leading-7 text-[#d5e4ee]">
-      <h1 className="text-4xl font-semibold tracking-tight text-[#f3f7f8]">Contact</h1>
+    <article className="page legal">
+      <p className="eyebrow">Help</p>
+      <h1 className="page-title">Support</h1>
+      <p className="legal-intro">Something not working, or found a clip that breaks the rules? Tell us here. We read every message.</p>
+      <div className="mt-6">
+        <SupportButton />
+      </div>
+      <section>
+        <h2>Report a clip</h2>
+        <p>Open the clip in your Library, or on the result screen right after it renders, and choose Report. The clip is removed from your device and the team reviews the report.</p>
+      </section>
       {email ? (
-        <p className="mt-4">
-          Email <a className="text-[#70e2d2]" href={`mailto:${email}`}>{email}</a> about this generator.
-        </p>
-      ) : (
-        <p className="mt-4">
-          No public contact email is set yet. The operator can add CONTACT_EMAIL to apps/web/.env.local before publishing the site.
-        </p>
-      )}
+        <section>
+          <h2>Email</h2>
+          <p>
+            Write to <a href={`mailto:${email}`}>{email}</a>.
+          </p>
+        </section>
+      ) : null}
     </article>
   );
 }
