@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 
 import { Library } from "@/components/Library";
 
-export const metadata: Metadata = { title: "Library", description: "Your AI video generator clips, saved in this browser." };
+export const metadata: Metadata = {
+  title: "Library",
+  description: "Your AI video generator clips, saved in this browser.",
+  robots: { index: false, follow: false },
+};
 
 export default function LibraryPage() {
   return (
