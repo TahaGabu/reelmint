@@ -33,6 +33,7 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "./plugins/withCmakeObjectPath",
       "expo-video",
       "expo-sharing",
       [
