@@ -142,7 +142,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { message: str
   state = { message: null as string | null };
 
   static getDerivedStateFromError(error: Error) {
-    return { message: error.message || "ReelMint could not open this screen." };
+    return { message: error.message || "AI Video Generator could not open this screen." };
   }
 
   render() {

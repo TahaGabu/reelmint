@@ -16,11 +16,11 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="site-header-inner">
-        <Link href="/" className="brand" aria-label="ReelMint home">
+        <Link href="/" className="brand" aria-label="AI Video Generator home">
           <span className="brand-mark" aria-hidden="true">
             <span className="brand-iris" />
           </span>
-          <span className="brand-name">ReelMint</span>
+          <span className="brand-name">AI Video Generator</span>
         </Link>
         <nav aria-label="Main" className="nav">
           {links.map(([href, label]) => (

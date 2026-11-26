@@ -77,7 +77,7 @@ export function Onboarding({ onDone, onDoc }: { onDone: () => void; onDoc: (doc:
   return (
     <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom + 16 }]}>
       <View style={styles.top}>
-        <Text style={styles.brand}>ReelMint</Text>
+        <Text style={styles.brand}>AI Video Generator</Text>
         {!last ? (
           <Pressable onPress={() => go(SLIDES.length - 1)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Skip intro">
             <Text style={styles.skip}>Skip</Text>

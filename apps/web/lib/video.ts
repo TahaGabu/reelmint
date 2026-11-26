@@ -110,7 +110,7 @@ async function watermark(source: string, dest: string): Promise<boolean> {
     return false;
   }
   const escapedFont = font.replace(/\\/g, "/").replace(/:/g, "\\:");
-  const filter = `drawtext=fontfile='${escapedFont}':text='Made with ReelMint':fontsize=36:fontcolor=white:borderw=2:bordercolor=black@0.75:x=w-tw-36:y=h-th-48`;
+  const filter = `drawtext=fontfile='${escapedFont}':text='AI Video Generator':fontsize=32:fontcolor=white:borderw=2:bordercolor=black@0.75:x=w-tw-28:y=h-th-40`;
   try {
     await runFfmpeg(bin, ["-y", "-i", source, "-vf", filter, "-c:a", "copy", "-movflags", "+faststart", dest]);
     return true;

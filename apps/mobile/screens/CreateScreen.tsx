@@ -208,7 +208,7 @@ export function CreateScreen({
           <View style={styles.brandMark}>
             <Icon name="aperture" size={18} tint={color.ink} />
           </View>
-          <Text style={styles.brandText}>ReelMint</Text>
+          <Text style={styles.brandText}>AI Video Generator</Text>
         </View>
         <View style={styles.credits} accessibilityLabel={creditLabel(wallet)}>
           <Icon name="flash" size={14} tint={color.lamp} />

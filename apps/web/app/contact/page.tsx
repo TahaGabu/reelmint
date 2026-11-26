@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { SupportButton } from "@/components/SupportButton";
 
-export const metadata: Metadata = { title: "Support", description: "Get help with ReelMint or report a problem." };
+export const metadata: Metadata = { title: "Support", description: "Get help with the free AI video generator or report a problem." };
 
 export default function ContactPage() {
   const email = process.env.CONTACT_EMAIL?.trim();

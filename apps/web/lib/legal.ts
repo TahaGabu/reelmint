@@ -3,11 +3,11 @@ export type LegalDoc = { title: string; updated: string; intro: string; sections
 export const PRIVACY: LegalDoc = {
   title: "Privacy Policy",
   updated: "25 November 2026",
-  intro: "This policy covers the ReelMint website and the ReelMint Android app.",
+  intro: "This policy covers the AI Video Generator website and the AI Video Generator Android app.",
   sections: [
     {
       heading: "No account needed",
-      body: "ReelMint does not ask for your name, email, phone number, or any login. We do not use an analytics tool of our own.",
+      body: "AI Video Generator does not ask for your name, email, phone number, or any login. We do not use an analytics tool of our own.",
     },
     {
       heading: "What leaves your device",
@@ -19,7 +19,7 @@ export const PRIVACY: LegalDoc = {
     },
     {
       heading: "Advertising",
-      body: "Your first clip is free. After that, each clip costs 1 credit. On the website, you earn a credit by watching a 15-second ReelMint message to the end. You can close it early, and closing early adds nothing. That message is ours. It does not come from an outside ad network, and it does not set an advertising cookie. In the Android app, the same credit is earned from a Google AdMob rewarded ad. Google may receive the device’s advertising identifier under policies.google.com/privacy. The app asks for non-personalised ads and shows Google’s consent form where a choice is required. There are no purchases.",
+      body: "Your first clip is free. After that, each clip costs 1 credit. On the website, you earn a credit by watching a 15-second AI Video Generator message to the end. You can close it early, and closing early adds nothing. That message is ours. It does not come from an outside ad network, and it does not set an advertising cookie. In the Android app, the same credit is earned from a Google AdMob rewarded ad. Google may receive the device’s advertising identifier under policies.google.com/privacy. The app asks for non-personalised ads and shows Google’s consent form where a choice is required. There are no purchases.",
     },
     {
       heading: "Reports and support messages",
@@ -27,11 +27,11 @@ export const PRIVACY: LegalDoc = {
     },
     {
       heading: "Deleting your data",
-      body: "On the website, open Library and choose Delete all. In the app, open Settings and tap Delete all clips. Clearing site data or uninstalling the app removes everything ReelMint stored on your device.",
+      body: "On the website, open Library and choose Delete all. In the app, open Settings and tap Delete all clips. Clearing site data or uninstalling the app removes everything AI Video Generator stored on your device.",
     },
     {
       heading: "Children",
-      body: "ReelMint is not directed at children under 13 and does not knowingly collect data from them.",
+      body: "AI Video Generator is not directed at children under 13 and does not knowingly collect data from them.",
     },
     {
       heading: "Changes",
@@ -43,11 +43,11 @@ export const PRIVACY: LegalDoc = {
 export const TERMS: LegalDoc = {
   title: "Terms of Use",
   updated: "25 November 2026",
-  intro: "By using ReelMint on the web or on Android you agree to these terms.",
+  intro: "By using AI Video Generator on the web or on Android you agree to these terms.",
   sections: [
     {
       heading: "The service",
-      body: "ReelMint turns a short text prompt into a 5-second AI-generated video clip. The first clip on a device is free. After that, each clip costs 1 credit. You earn a credit by watching a short ad to the end, and credits stay on the device until you use them.",
+      body: "AI Video Generator turns a short text prompt into a 5-second AI-generated video clip. The first clip on a device is free. After that, each clip costs 1 credit. You earn a credit by watching a short ad to the end, and credits stay on the device until you use them.",
     },
     {
       heading: "What you may not create",
@@ -71,7 +71,7 @@ export const TERMS: LegalDoc = {
 export const GUIDELINES: LegalDoc = {
   title: "Content Guidelines",
   updated: "25 November 2026",
-  intro: "ReelMint is for creative, safe short videos. These rules apply to every prompt.",
+  intro: "AI Video Generator is for creative, safe short videos. These rules apply to every prompt.",
   sections: [
     { heading: "Make", body: "Landscapes, products, abstract motion, animals, original characters, moods, and cinematic scenes." },
     {

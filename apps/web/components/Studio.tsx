@@ -136,8 +136,8 @@ export function Studio({ initialPrompt, initialAspect = "9:16" }: { initialPromp
 
   async function share(clip: SavedClip) {
     try {
-      if (clip.blob && navigator.canShare?.({ files: [new File([clip.blob], "reelmint.mp4", { type: "video/mp4" })] })) {
-        await navigator.share({ files: [new File([clip.blob], "reelmint.mp4", { type: "video/mp4" })], title: "ReelMint clip" });
+      if (clip.blob && navigator.canShare?.({ files: [new File([clip.blob], "ai-video.mp4", { type: "video/mp4" })] })) {
+        await navigator.share({ files: [new File([clip.blob], "ai-video.mp4", { type: "video/mp4" })], title: "AI Video Generator clip" });
         return;
       }
       await navigator.clipboard.writeText(clip.sourceUrl);
@@ -276,7 +276,7 @@ export function Studio({ initialPrompt, initialAspect = "9:16" }: { initialPromp
               </span>
             </div>
             <div className="result-actions">
-              <a className="btn btn-primary" href={phase.src} download={`reelmint-${phase.clip.id}.mp4`}>
+              <a className="btn btn-primary" href={phase.src} download={`ai-video-${phase.clip.id}.mp4`}>
                 <Icon name="download" />
                 Download
               </a>

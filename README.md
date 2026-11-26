@@ -1,4 +1,4 @@
-# ReelMint
+# Free AI Video Generator
 
 A free web app and Android app that turn one prompt into a 5-second video. Both clients call the same API. The API renders with Replicate model `prunaai/p-video`, the same model the shorts studio uses.
 
@@ -40,6 +40,6 @@ The app allows local HTTP so a development server works. Use HTTPS before a stor
 - Privacy, terms, about, and contact pages.
 - A PWA manifest so the site can be added to a home screen.
 - An Expo Android app that uses the same generate and status endpoints.
-- A saved MP4 with an optional `Made with ReelMint` watermark.
+- A saved MP4 with an optional `AI Video Generator` watermark.
 
 AdSense and AdMob are not wired in. They need separate Google accounts, and the AdMob native SDK does not run inside Expo Go. Add them when you are ready to publish, and keep using Google test ad ids until the store release.

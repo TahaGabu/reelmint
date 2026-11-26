@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "About", description: "How ReelMint makes free 5-second AI videos." };
+export const metadata: Metadata = { title: "About", description: "How this free AI video generator makes 5-second videos from text." };
 
 export default function AboutPage() {
   return (
     <article className="page legal">
       <p className="eyebrow">About</p>
       <h1 className="page-title">A film gate for one shot</h1>
-      <p className="legal-intro">ReelMint turns a sentence into a 5-second, 1080p AI video with sound, on the web and on Android.</p>
+      <p className="legal-intro">AI Video Generator turns a sentence into a 5-second, 1080p AI video with sound, on the web and on Android.</p>
       <section>
         <h2>How it works</h2>
         <p>You describe one shot. Your device sends that prompt to the prunaai/p-video model on Replicate, and the finished clip is saved in your library on the same device.</p>

@@ -88,7 +88,7 @@ export function SettingsScreen({
       </Group>
 
       <Text style={styles.version}>
-        ReelMint {app.expo.version} · Videos are made by an AI model
+        AI Video Generator {app.expo.version} · Videos are made by an AI model
       </Text>
     </ScrollView>
   );

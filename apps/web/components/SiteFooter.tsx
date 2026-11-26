@@ -31,8 +31,8 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="site-footer-inner">
         <div>
-          <p className="brand-name">ReelMint</p>
-          <p className="muted mt-2 max-w-xs text-sm">Free 5-second AI videos from a sentence. Every clip is AI-generated.</p>
+          <p className="brand-name">AI Video Generator</p>
+          <p className="muted mt-2 max-w-xs text-sm">Free AI video generator. A 5-second clip from a sentence. Every clip is AI-generated.</p>
         </div>
         {groups.map((group) => (
           <nav key={group.title} aria-label={group.title}>
@@ -47,7 +47,7 @@ export function SiteFooter() {
           </nav>
         ))}
       </div>
-      <p className="site-footer-base">© {new Date().getFullYear()} ReelMint</p>
+      <p className="site-footer-base">© {new Date().getFullYear()} AI Video Generator</p>
     </footer>
   );
 }

@@ -9,7 +9,7 @@ const STORAGE_KEY = "reelmint-onboarded";
 
 const SLIDES = [
   {
-    kicker: "Welcome to ReelMint",
+    kicker: "Free AI video generator",
     title: "Turn a sentence into a cinematic clip.",
     body: "Describe one shot and get a 5-second AI video with sound, ready for Reels, Shorts, and Status.",
   },

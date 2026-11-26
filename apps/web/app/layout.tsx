@@ -6,9 +6,14 @@ import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "ReelMint", template: "%s · ReelMint" },
-  description: "Free 5-second AI videos from a text prompt. The web app and Android app share one Replicate model.",
-  applicationName: "ReelMint",
+  title: { default: "Free AI Video Generator", template: "%s | Free AI Video Generator" },
+  description: "Free AI video generator from text. Turn one prompt into a 5-second 1080p video with sound for Reels, Shorts, and Status. No account.",
+  applicationName: "AI Video Generator",
+  openGraph: {
+    title: "Free AI Video Generator from Text",
+    description: "Free AI video generator from text. Type a scene and get a 5-second 1080p video with sound.",
+    siteName: "AI Video Generator",
+  },
   icons: { icon: "/icon.svg" },
 };
 

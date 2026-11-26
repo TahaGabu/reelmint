@@ -6,7 +6,7 @@ export const PRIVACY: LegalDoc = {
   sections: [
     {
       heading: "No account needed",
-      body: "ReelMint does not ask for your name, email, phone number, or any login. The app contains no analytics SDK of our own.",
+      body: "AI Video Generator does not ask for your name, email, phone number, or any login. The app contains no analytics SDK of our own.",
     },
     {
       heading: "What leaves your device",
@@ -18,7 +18,7 @@ export const PRIVACY: LegalDoc = {
     },
     {
       heading: "Advertising",
-      body: "Your first clip is free. After that you can watch a rewarded ad to earn one credit, and you can watch more ads to save more credits. A credit is added only if you watch the ad to the end. You can close an ad early, and closing early adds nothing. Ads are served by Google AdMob. Google may receive your device’s advertising identifier and technical data such as the ad unit and approximate location, under Google’s own privacy policy at policies.google.com/privacy. ReelMint asks for non-personalised ads. In regions that require a choice, the app shows Google’s consent form before the first ad. There are no purchases inside the app.",
+      body: "Your first clip is free. After that you can watch a rewarded ad to earn one credit, and you can watch more ads to save more credits. A credit is added only if you watch the ad to the end. You can close an ad early, and closing early adds nothing. Ads are served by Google AdMob. Google may receive your device’s advertising identifier and technical data such as the ad unit and approximate location, under Google’s own privacy policy at policies.google.com/privacy. AI Video Generator asks for non-personalised ads. In regions that require a choice, the app shows Google’s consent form before the first ad. There are no purchases inside the app.",
     },
     {
       heading: "Reports and support messages",
@@ -30,7 +30,7 @@ export const PRIVACY: LegalDoc = {
     },
     {
       heading: "Children",
-      body: "ReelMint is not directed at children under 13 and does not knowingly collect data from them.",
+      body: "AI Video Generator is not directed at children under 13 and does not knowingly collect data from them.",
     },
     {
       heading: "Changes",
@@ -45,7 +45,7 @@ export const TERMS: LegalDoc = {
   sections: [
     {
       heading: "The service",
-      body: "ReelMint turns a short text prompt into a 5-second AI-generated video clip. The first clip on a device is free. After that, each clip costs 1 credit. You earn a credit by watching a rewarded ad to the end, and credits stay on the device until you use them.",
+      body: "AI Video Generator turns a short text prompt into a 5-second AI-generated video clip. The first clip on a device is free. After that, each clip costs 1 credit. You earn a credit by watching a rewarded ad to the end, and credits stay on the device until you use them.",
     },
     {
       heading: "What you may not create",

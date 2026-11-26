@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "ReelMint",
-    short_name: "ReelMint",
-    description: "Free 5-second AI videos from a text prompt.",
+    name: "Free AI Video Generator",
+    short_name: "AI Video",
+    description: "Free AI video generator. Turn a text prompt into a 5-second video.",
     start_url: "/",
     display: "standalone",
     background_color: "#07121d",

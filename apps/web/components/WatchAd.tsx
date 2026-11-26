@@ -36,7 +36,7 @@ export function WatchAd({ open, onClose, onReward }: { open: boolean; onClose: (
       <div className="ad-card">
         <p className="eyebrow">Sponsored</p>
         <h2 id="ad-title">One short message, then a free credit</h2>
-        <p className="muted">Watch to the end and ReelMint adds 1 credit on this device. You can close this at any time. Closing early adds nothing.</p>
+        <p className="muted">Watch to the end and AI Video Generator adds 1 credit on this device. You can close this at any time. Closing early adds nothing.</p>
         <div className="ad-timer" aria-live="polite">
           <strong>{done ? "Credit added" : `${left}s`}</strong>
           <div className="track">

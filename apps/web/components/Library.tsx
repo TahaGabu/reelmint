@@ -102,7 +102,7 @@ export function Library() {
             </p>
             <p className="mt-1">{open.prompt}</p>
             <div className="result-actions">
-              <a className="btn btn-primary" href={open.src} download={`reelmint-${open.id}.mp4`}>
+              <a className="btn btn-primary" href={open.src} download={`ai-video-${open.id}.mp4`}>
                 <Icon name="download" />
                 Download
               </a>
