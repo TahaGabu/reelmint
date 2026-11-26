@@ -1,8 +1,11 @@
 const TEST_REWARDED_UNIT = "ca-app-pub-3940256099942544/5224354917";
+const LIVE_REWARDED_UNIT = "ca-app-pub-6352389716891730/5096310666";
 
-const UNIT = process.env.EXPO_PUBLIC_ADMOB_REWARDED_UNIT_ID?.trim() || TEST_REWARDED_UNIT;
+const UNIT =
+  process.env.EXPO_PUBLIC_ADMOB_REWARDED_UNIT_ID?.trim() ||
+  (__DEV__ ? TEST_REWARDED_UNIT : LIVE_REWARDED_UNIT);
 
-/** Google's sample unit. Replace it with your own AdMob unit before publishing. */
+/** Debug builds play Google's sample ad. Release builds play the Free credit unit. */
 export const usingTestAds = UNIT === TEST_REWARDED_UNIT;
 
 type AdsModule = typeof import("react-native-google-mobile-ads");
