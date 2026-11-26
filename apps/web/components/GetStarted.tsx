@@ -21,7 +21,7 @@ const SLIDES = [
   {
     kicker: "Safe by design",
     title: "Free every day. Private by default.",
-    body: "Get 3 free clips a day with no account. Clips stay in this browser, and you can report anything that looks wrong.",
+    body: "Your first clip is free, with no account. After that, watch a short ad to earn a credit, and watch again to save more. You can report anything that looks wrong.",
   },
 ];
 
@@ -73,7 +73,8 @@ export function GetStarted({ children }: { children: ReactNode }) {
           {step === 2 ? (
             <div className="trust">
               <span>
-                <Icon name="flash" size={14} />3 free / day
+                <Icon name="flash" size={14} />
+                First clip free
               </span>
               <span>
                 <Icon name="check" size={14} />

@@ -7,7 +7,7 @@ export const PRIVACY: LegalDoc = {
   sections: [
     {
       heading: "No account needed",
-      body: "ReelMint does not ask for your name, email, phone number, or any login. We do not show ads, and we do not use analytics or tracking tools.",
+      body: "ReelMint does not ask for your name, email, phone number, or any login. We do not use an analytics tool of our own.",
     },
     {
       heading: "What leaves your device",
@@ -15,7 +15,11 @@ export const PRIVACY: LegalDoc = {
     },
     {
       heading: "What stays on your device",
-      body: "Finished clips, your library, and the count of free clips used today are stored only in your browser or on your phone. We do not keep copies of your clips.",
+      body: "Finished clips, your library, and your credit balance are stored only in your browser or on your phone. We do not keep copies of your clips.",
+    },
+    {
+      heading: "Advertising",
+      body: "Your first clip is free. After that, each clip costs 1 credit. On the website, you earn a credit by watching a 15-second ReelMint message to the end. You can close it early, and closing early adds nothing. That message is ours. It does not come from an outside ad network, and it does not set an advertising cookie. In the Android app, the same credit is earned from a Google AdMob rewarded ad. Google may receive the device’s advertising identifier under policies.google.com/privacy. The app asks for non-personalised ads and shows Google’s consent form where a choice is required. There are no purchases.",
     },
     {
       heading: "Reports and support messages",
@@ -43,7 +47,7 @@ export const TERMS: LegalDoc = {
   sections: [
     {
       heading: "The service",
-      body: "ReelMint turns a short text prompt into a 5-second AI-generated video clip. Each device gets 3 free clips per day, and the count resets daily.",
+      body: "ReelMint turns a short text prompt into a 5-second AI-generated video clip. The first clip on a device is free. After that, each clip costs 1 credit. You earn a credit by watching a short ad to the end, and credits stay on the device until you use them.",
     },
     {
       heading: "What you may not create",
@@ -59,7 +63,7 @@ export const TERMS: LegalDoc = {
     },
     {
       heading: "No warranty",
-      body: "The service is provided as is. Generation can fail or be unavailable, and the free daily allowance can change.",
+      body: "The service is provided as is. Generation can fail or be unavailable. A clip that fails, or that you cancel, returns the credit. Closing an ad early does not.",
     },
   ],
 };
@@ -72,7 +76,7 @@ export const GUIDELINES: LegalDoc = {
     { heading: "Make", body: "Landscapes, products, abstract motion, animals, original characters, moods, and cinematic scenes." },
     {
       heading: "Do not make",
-      body: "Sexual content, anything with minors in an unsafe context, real public figures or private people, gore, hate symbols, or scenes meant to deceive.",
+      body: "Sexual content, anything with minors in an unsafe context, self-harm, graphic violence, hate, real public figures or private people, or scenes meant to deceive.",
     },
     { heading: "Write better prompts", body: "Describe one shot: the subject, the place, the light, and how the camera moves. Add 'no text' for clean frames." },
   ],

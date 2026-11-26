@@ -19,9 +19,9 @@ const SLIDES = [
     body: "Choose a mood, a vertical, square, or wide frame, and tweak the words. No editing skills needed.",
   },
   {
-    kicker: "SAFE BY DESIGN",
-    title: "Free every day. Private by default.",
-    body: "Get 3 free clips a day with no account. Clips stay on your phone, and you can report anything that looks wrong.",
+    kicker: "EARN A CREDIT",
+    title: "Your first clip is free.",
+    body: "Your first clip is free, with no account. After that, watch a short ad to earn a credit, and watch again to save more. You can report anything that looks wrong.",
   },
 ] as const;
 
@@ -51,7 +51,7 @@ function Visual({ index }: { index: number }) {
       <View style={styles.pills}>
         <View style={styles.pill}>
           <Icon name="flash" size={14} tint={color.lamp} />
-          <Text style={styles.pillText}>3 free / day</Text>
+          <Text style={styles.pillText}>First clip free</Text>
         </View>
         <View style={styles.pill}>
           <Icon name="phone-portrait-outline" size={14} tint={color.mint} />

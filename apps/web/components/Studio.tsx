@@ -5,10 +5,12 @@ import { useEffect, useRef, useState } from "react";
 
 import { Icon } from "@/components/Icon";
 import { ReportDialog } from "@/components/ReportDialog";
+import { WatchAd } from "@/components/WatchAd";
+import { canGenerate, creditLabel, grantCredit, MAX_CREDITS, readWallet, refundCredit, spendCredit, type Spend, type Wallet } from "@/lib/credits-browser";
 import { clipSrc, deleteClip, saveClip, type SavedClip } from "@/lib/library-browser";
 import { moderationError } from "@/lib/moderation";
 import { PRESETS, type AspectRatio } from "@/lib/presets";
-import { cancelClip, clipsRemaining, DAILY_LIMIT, outputUrl, readClip, replicateReady, returnClip, startClip, takeClip } from "@/lib/replicate-browser";
+import { cancelClip, outputUrl, readClip, replicateReady, startClip } from "@/lib/replicate-browser";
 
 const ASPECTS: { id: AspectRatio; label: string }[] = [
   { id: "9:16", label: "Reel" },
@@ -46,17 +48,20 @@ function clock(seconds: number) {
 export function Studio({ initialPrompt, initialAspect = "9:16" }: { initialPrompt: string; initialAspect?: AspectRatio }) {
   const [prompt, setPrompt] = useState(initialPrompt);
   const [aspect, setAspect] = useState<AspectRatio>(initialAspect);
-  const [remaining, setRemaining] = useState<number | null>(null);
+  const [wallet, setWallet] = useState<Wallet | null>(null);
   const [phase, setPhase] = useState<Phase>({ name: "compose" });
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState("");
   const [reporting, setReporting] = useState(false);
   const [shared, setShared] = useState(false);
+  const [adOpen, setAdOpen] = useState(false);
   const cancelled = useRef(false);
   const reported = useRef(false);
+  const spent = useRef<Spend | null>(null);
+  const rewarded = useRef(false);
 
   useEffect(() => {
-    setRemaining(clipsRemaining());
+    setWallet(readWallet());
   }, []);
 
   useEffect(() => {
@@ -66,8 +71,15 @@ export function Studio({ initialPrompt, initialAspect = "9:16" }: { initialPromp
   }, [phase]);
 
   const text = prompt.trim();
-  const outOfClips = remaining === 0;
+  const needsCredit = wallet !== null && !canGenerate(wallet);
+  const full = (wallet?.credits ?? 0) >= MAX_CREDITS;
   const progress = phase.name === "rendering" ? Math.min(0.92, 1 - Math.exp(-elapsed / (EXPECTED_SECONDS * 0.55))) : 0;
+
+  function giveBack() {
+    if (!spent.current) return;
+    setWallet(refundCredit(spent.current));
+    spent.current = null;
+  }
 
   async function generate() {
     setError("");
@@ -75,12 +87,17 @@ export function Studio({ initialPrompt, initialAspect = "9:16" }: { initialPromp
     const blocked = moderationError(text);
     if (blocked) return setError(blocked);
     if (!replicateReady()) return setError("The video model is not configured on this site yet.");
-    if (clipsRemaining() <= 0) return setRemaining(0);
+    const payment = spendCredit();
+    if (!payment) {
+      setWallet(readWallet());
+      return;
+    }
+    spent.current = payment.spent;
+    setWallet(payment.wallet);
 
     cancelled.current = false;
     setElapsed(0);
     setPhase({ name: "rendering", id: null, startedAt: Date.now() });
-    setRemaining(takeClip());
     try {
       const prediction = await startClip(text, aspect);
       setPhase((current) => (current.name === "rendering" ? { ...current, id: prediction.id } : current));
@@ -90,20 +107,21 @@ export function Studio({ initialPrompt, initialAspect = "9:16" }: { initialPromp
         const job = await readClip(prediction.id);
         if (job.status === "succeeded") {
           const url = outputUrl(job.output);
-          if (!url) throw new Error("The model finished without a video. Your clip was not counted.");
+          if (!url) throw new Error("The model finished without a video. Your credit was returned.");
           const clip = await saveClip(prediction.id, text, aspect, url);
           if (cancelled.current) return;
+          spent.current = null;
           setPhase({ name: "done", clip, src: clipSrc(clip) });
           return;
         }
         if (job.status === "failed" || job.status === "canceled") {
-          throw new Error("The model could not make this clip. Try rewording the prompt. Your clip was not counted.");
+          throw new Error("The model could not make this clip. Try rewording the prompt. Your credit was returned.");
         }
       }
-      throw new Error("This is taking longer than usual. Your clip was not counted.");
+      throw new Error("This is taking longer than usual. Your credit was returned.");
     } catch (cause) {
       if (cancelled.current) return;
-      setRemaining(returnClip());
+      giveBack();
       setError(cause instanceof Error ? cause.message : "Could not reach the video model. Check your connection.");
       setPhase({ name: "compose" });
     }
@@ -112,7 +130,7 @@ export function Studio({ initialPrompt, initialAspect = "9:16" }: { initialPromp
   async function cancel() {
     cancelled.current = true;
     if (phase.name === "rendering" && phase.id) await cancelClip(phase.id);
-    setRemaining(returnClip());
+    giveBack();
     setPhase({ name: "compose" });
   }
 
@@ -137,9 +155,9 @@ export function Studio({ initialPrompt, initialAspect = "9:16" }: { initialPromp
       <section className="panel composer" aria-labelledby="composer-title">
         <div className="panel-head">
           <h2 id="composer-title">Describe your shot</h2>
-          <span className="credit-pill" title="Free clips left today">
+          <span className="credit-pill" title="Credits on this device">
             <Icon name="flash" size={14} />
-            {remaining ?? "–"}/{DAILY_LIMIT} today
+            {creditLabel(wallet)}
           </span>
         </div>
 
@@ -211,17 +229,22 @@ export function Studio({ initialPrompt, initialAspect = "9:16" }: { initialPromp
             {error}
           </p>
         ) : null}
-        {outOfClips ? (
+        {needsCredit ? (
           <p className="notice notice-limit">
-            <Icon name="flash" />
-            You have used today’s {DAILY_LIMIT} free clips. New clips unlock tomorrow.
+            <Icon name="play" />
+            Your free clip has been used. Watch a short ad to earn 1 credit. Watch again any time to save more.
           </p>
         ) : null}
 
-        <button type="button" className="btn btn-primary btn-lg mt-6 w-full" onClick={generate} disabled={phase.name === "rendering" || outOfClips || text.length < 3}>
+        <button type="button" className="btn btn-primary btn-lg mt-6 w-full" onClick={generate} disabled={phase.name === "rendering" || needsCredit || adOpen || text.length < 3}>
           <Icon name="sparkles" />
           {phase.name === "rendering" ? "Generating…" : "Generate video"}
         </button>
+        <button type="button" className="btn btn-secondary btn-lg mt-3 w-full" onClick={() => setAdOpen(true)} disabled={phase.name === "rendering" || adOpen || full}>
+          <Icon name="play" />
+          {full ? "Credit balance is full" : "Watch an ad · +1 credit"}
+        </button>
+        <p className="fine">Your first clip is free. After that, each clip costs 1 credit. Close the ad early and nothing is added.</p>
         <p className="fine">
           Videos are AI-generated. By generating you agree to our <Link href="/content-guidelines">content guidelines</Link> and <Link href="/terms">terms</Link>.
         </p>
@@ -296,6 +319,20 @@ export function Studio({ initialPrompt, initialAspect = "9:16" }: { initialPromp
           </div>
         )}
       </section>
+      <WatchAd
+        open={adOpen}
+        onClose={() => {
+          setAdOpen(false);
+          if (!rewarded.current) setError("The ad closed early, so no credit was added. Watch it to the end to earn 1 credit.");
+          rewarded.current = false;
+        }}
+        onReward={() => {
+          if (rewarded.current) return;
+          rewarded.current = true;
+          setWallet(grantCredit());
+          setError("");
+        }}
+      />
       {phase.name === "done" ? (
         <ReportDialog
           open={reporting}

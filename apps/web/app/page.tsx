@@ -9,7 +9,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
     <GetStarted>
       <section className="page">
         <div className="hero">
-          <p className="eyebrow">Free AI video · 3 clips a day</p>
+          <p className="eyebrow">Free AI video · first clip on us</p>
           <h1>
             <span className="line-rise">Type a scene.</span>
             <span className="line-rise delay">Get a 5-second film.</span>

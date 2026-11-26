@@ -13,8 +13,8 @@ export default function AboutPage() {
         <p>You describe one shot. Your device sends that prompt to the prunaai/p-video model on Replicate, and the finished clip is saved in your library on the same device.</p>
       </section>
       <section>
-        <h2>Free every day</h2>
-        <p>Each device gets 3 free clips a day with no account. A clip that fails or that you cancel is not counted.</p>
+        <h2>Free to start</h2>
+        <p>The first clip on a device is free, with no account. After that, each clip costs 1 credit. Watching a short ad to the end earns 1 credit, and you can watch again to save more. A clip that fails or that you cancel returns the credit.</p>
       </section>
       <section>
         <h2>Safety</h2>

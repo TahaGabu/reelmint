@@ -1,8 +1,5 @@
 const TOKEN = process.env.NEXT_PUBLIC_REPLICATE_API_TOKEN?.trim() || "";
 const MODEL = process.env.NEXT_PUBLIC_VIDEO_MODEL?.trim() || "prunaai/p-video";
-const CREDIT_KEY = "reelmint-daily-clips";
-
-export const DAILY_LIMIT = 3;
 
 export type ClipPrediction = {
   id: string;
@@ -11,47 +8,8 @@ export type ClipPrediction = {
   error?: unknown;
 };
 
-type CreditBook = { day: string; used: number };
-
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function readBook(): CreditBook {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(CREDIT_KEY) || "") as CreditBook;
-    if (parsed.day === today() && Number.isFinite(parsed.used)) return parsed;
-  } catch {
-    /* a fresh day */
-  }
-  return { day: today(), used: 0 };
-}
-
-function writeBook(book: CreditBook): void {
-  localStorage.setItem(CREDIT_KEY, JSON.stringify(book));
-}
-
 export function replicateReady(): boolean {
   return TOKEN.length > 0;
-}
-
-export function clipsRemaining(): number {
-  return Math.max(0, DAILY_LIMIT - readBook().used);
-}
-
-export function takeClip(): number {
-  const book = readBook();
-  if (book.used >= DAILY_LIMIT) return 0;
-  book.used += 1;
-  writeBook(book);
-  return DAILY_LIMIT - book.used;
-}
-
-export function returnClip(): number {
-  const book = readBook();
-  book.used = Math.max(0, book.used - 1);
-  writeBook(book);
-  return DAILY_LIMIT - book.used;
 }
 
 export function outputUrl(output: unknown): string | null {

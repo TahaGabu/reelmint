@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useState } from "react";
+import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -138,11 +138,32 @@ function Main() {
   );
 }
 
+class AppErrorBoundary extends Component<{ children: ReactNode }, { message: string | null }> {
+  state = { message: null as string | null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { message: error.message || "ReelMint could not open this screen." };
+  }
+
+  render() {
+    if (this.state.message) {
+      return (
+        <View style={styles.screen}>
+          <Text style={styles.crash}>{this.state.message}</Text>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <Main />
-    </SafeAreaProvider>
+    <AppErrorBoundary>
+      <SafeAreaProvider>
+        <Main />
+      </SafeAreaProvider>
+    </AppErrorBoundary>
   );
 }
 
@@ -162,4 +183,5 @@ const styles = StyleSheet.create({
   tabIconOn: { backgroundColor: color.lampSoft },
   tabText: { ...type.small, fontSize: 12, color: color.dim, fontWeight: "700" },
   badge: { position: "absolute", top: 3, right: 14, width: 8, height: 8, borderRadius: 4, backgroundColor: color.mint },
+  crash: { color: color.paper, padding: 28, paddingTop: 80, fontSize: 16, lineHeight: 24 },
 });

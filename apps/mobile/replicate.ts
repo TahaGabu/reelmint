@@ -1,10 +1,5 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-
 const TOKEN = process.env.EXPO_PUBLIC_REPLICATE_API_TOKEN?.trim() || "";
 const MODEL = process.env.EXPO_PUBLIC_VIDEO_MODEL?.trim() || "prunaai/p-video";
-const CREDIT_KEY = "reelmint-daily-clips";
-
-export const DAILY_LIMIT = 3;
 
 export type ClipPrediction = {
   id: string;
@@ -13,58 +8,24 @@ export type ClipPrediction = {
   error?: unknown;
 };
 
-type CreditBook = { day: string; used: number };
-
 const SEXUAL = /\b(porn|porno|hentai|nsfw|xxx|erotic|nude|nudes|sex tape|blowjob|handjob)\b/i;
 const MINOR = /\b(child|children|minor|underage|preteen|loli|lolita|toddler|infant|baby)\b/i;
 const MINOR_CONTEXT = /\b(sex|nude|naked|porn|lingerie|underwear|bath|shower|bedroom)\b/i;
+const SELF_HARM = /\b(suicide|kill myself|killing myself|self[-\s]?harm)\b/i;
+const VIOLENCE = /\b(beheading|dismember(?:ment|ed)?|snuff film|torture)\b/i;
+const HATE = /\b(white power|heil hitler)\b/i;
 
 export function moderationError(prompt: string): string | null {
   if (SEXUAL.test(prompt)) return "This generator does not create sexual or nude content.";
   if (MINOR.test(prompt) && MINOR_CONTEXT.test(prompt)) return "That request is not allowed.";
+  if (SELF_HARM.test(prompt)) return "This generator does not create content about self-harm.";
+  if (VIOLENCE.test(prompt)) return "This generator does not create graphic or violent content.";
+  if (HATE.test(prompt)) return "That request is not allowed.";
   return null;
-}
-
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-async function readBook(): Promise<CreditBook> {
-  try {
-    const parsed = JSON.parse((await AsyncStorage.getItem(CREDIT_KEY)) || "") as CreditBook;
-    if (parsed.day === today() && Number.isFinite(parsed.used)) return parsed;
-  } catch {
-    /* a fresh day */
-  }
-  return { day: today(), used: 0 };
-}
-
-async function writeBook(book: CreditBook): Promise<void> {
-  await AsyncStorage.setItem(CREDIT_KEY, JSON.stringify(book));
 }
 
 export function replicateReady(): boolean {
   return TOKEN.length > 0;
-}
-
-export async function clipsRemaining(): Promise<number> {
-  const book = await readBook();
-  return Math.max(0, DAILY_LIMIT - book.used);
-}
-
-export async function takeClip(): Promise<number> {
-  const book = await readBook();
-  if (book.used >= DAILY_LIMIT) return 0;
-  book.used += 1;
-  await writeBook(book);
-  return DAILY_LIMIT - book.used;
-}
-
-export async function returnClip(): Promise<number> {
-  const book = await readBook();
-  book.used = Math.max(0, book.used - 1);
-  await writeBook(book);
-  return DAILY_LIMIT - book.used;
 }
 
 export function outputUrl(output: unknown): string | null {

@@ -2,9 +2,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { usingTestAds } from "../ads";
 import app from "../app.json";
+import { creditLabel, readWallet, type Wallet } from "../credits";
 import { GUIDELINES, PRIVACY, TERMS, type LegalDoc } from "../legal";
-import { clipsRemaining, DAILY_LIMIT } from "../replicate";
 import { color, radius, type } from "../theme";
 import { Icon, type IconName } from "../ui";
 
@@ -44,10 +45,10 @@ export function SettingsScreen({
   onReplayIntro: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const [remaining, setRemaining] = useState<number | null>(null);
+  const [wallet, setWallet] = useState<Wallet | null>(null);
 
   useEffect(() => {
-    clipsRemaining().then(setRemaining);
+    readWallet().then(setWallet);
   }, [clipCount]);
 
   function confirmDelete() {
@@ -63,11 +64,10 @@ export function SettingsScreen({
 
       <View style={styles.plan}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.planLabel}>FREE PLAN</Text>
-          <Text style={styles.planValue}>
-            {remaining ?? "–"} of {DAILY_LIMIT} clips left today
-          </Text>
-          <Text style={styles.planNote}>Your allowance resets every day.</Text>
+          <Text style={styles.planLabel}>CREDITS</Text>
+          <Text style={styles.planValue}>{creditLabel(wallet)}</Text>
+          <Text style={styles.planNote}>Credits stay on this phone until you spend them. Watch another ad whenever you want another clip.</Text>
+          {usingTestAds ? <Text style={styles.planNote}>This install plays Google’s test ads, so you can try the flow. Swap in your own AdMob unit before publishing.</Text> : null}
         </View>
         <Icon name="flash" size={28} tint={color.lamp} />
       </View>

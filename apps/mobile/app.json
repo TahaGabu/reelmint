@@ -3,7 +3,7 @@
     "name": "ReelMint",
     "slug": "reelmint",
     "scheme": "reelmint",
-    "version": "1.0.0",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.reelmint.app",
-      "versionCode": 1,
+      "versionCode": 4,
       "usesCleartextTraffic": true,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -34,7 +34,17 @@
     },
     "plugins": [
       "expo-video",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "delayAppMeasurementInit": true,
+          "optimizeInitialization": false,
+          "optimizeAdLoading": false
+        }
+      ]
     ]
   }
 }

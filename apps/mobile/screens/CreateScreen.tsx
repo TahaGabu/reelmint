@@ -3,8 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { showRewardedAd } from "../ads";
+import { canGenerate, creditLabel, grantCredit, MAX_CREDITS, readWallet, refundCredit, spendCredit, type Spend, type Wallet } from "../credits";
 import { saveClip, type SavedClip } from "../library";
-import { cancelClip, clipsRemaining, DAILY_LIMIT, moderationError, outputUrl, readClip, replicateReady, returnClip, startClip, takeClip } from "../replicate";
+import { cancelClip, moderationError, outputUrl, readClip, replicateReady, startClip } from "../replicate";
 import { ASPECTS, color, PRESETS, radius, type, type AspectId } from "../theme";
 import { Button, Gate, Icon } from "../ui";
 import { ClipPlayer, shareClip } from "./ClipViewer";
@@ -44,15 +46,17 @@ export function CreateScreen({
   const insets = useSafeAreaInsets();
   const [prompt, setPrompt] = useState(initialPrompt ?? "");
   const [aspect, setAspect] = useState<AspectId>("9:16");
-  const [remaining, setRemaining] = useState<number | null>(null);
+  const [wallet, setWallet] = useState<Wallet | null>(null);
   const [phase, setPhase] = useState<Phase>({ name: "compose" });
   const [error, setError] = useState("");
   const [elapsed, setElapsed] = useState(0);
+  const [watching, setWatching] = useState(false);
   const cancelled = useRef(false);
+  const spent = useRef<Spend | null>(null);
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    clipsRemaining().then(setRemaining);
+    readWallet().then(setWallet);
   }, []);
 
   useEffect(() => {
@@ -71,7 +75,29 @@ export function CreateScreen({
   }, [elapsed, phase.name, progress]);
 
   const text = prompt.trim();
-  const outOfClips = remaining === 0;
+  const needsCredit = wallet !== null && !canGenerate(wallet);
+  const full = (wallet?.credits ?? 0) >= MAX_CREDITS;
+
+  async function giveBack() {
+    if (!spent.current) return;
+    setWallet(await refundCredit(spent.current));
+    spent.current = null;
+  }
+
+  async function watchAd() {
+    if (watching || full) return;
+    setError("");
+    setWatching(true);
+    try {
+      const earned = await showRewardedAd();
+      if (earned) setWallet(await grantCredit());
+      else setError("The ad closed early, so no credit was added. Watch it to the end to earn 1 credit.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The ad could not load. No credit was added.");
+    } finally {
+      setWatching(false);
+    }
+  }
 
   async function generate() {
     setError("");
@@ -79,15 +105,17 @@ export function CreateScreen({
     const blocked = moderationError(text);
     if (blocked) return setError(blocked);
     if (!replicateReady()) return setError("This build cannot reach the video model right now.");
-    if ((await clipsRemaining()) <= 0) {
-      setRemaining(0);
+    const payment = await spendCredit();
+    if (!payment) {
+      setWallet(await readWallet());
       return;
     }
+    spent.current = payment.spent;
+    setWallet(payment.wallet);
 
     cancelled.current = false;
     setElapsed(0);
     setPhase({ name: "rendering", id: null, startedAt: Date.now() });
-    setRemaining(await takeClip());
     try {
       const prediction = await startClip(text, aspect);
       setPhase((current) => (current.name === "rendering" ? { ...current, id: prediction.id } : current));
@@ -97,21 +125,22 @@ export function CreateScreen({
         const job = await readClip(prediction.id);
         if (job.status === "succeeded") {
           const url = outputUrl(job.output);
-          if (!url) throw new Error("The model finished without a video. Your clip was not counted.");
+          if (!url) throw new Error("The model finished without a video. Your credit was returned.");
           const clip = await saveClip(prediction.id, text, aspect, url);
           if (cancelled.current) return;
           setPhase({ name: "done", clip });
+          spent.current = null;
           onSaved();
           return;
         }
         if (job.status === "failed" || job.status === "canceled") {
-          throw new Error("The model could not make this clip. Try rewording the prompt. Your clip was not counted.");
+          throw new Error("The model could not make this clip. Try rewording the prompt. Your credit was returned.");
         }
       }
-      throw new Error("This is taking longer than usual. Your clip was not counted.");
+      throw new Error("This is taking longer than usual. Your credit was returned.");
     } catch (cause) {
       if (cancelled.current) return;
-      setRemaining(await returnClip());
+      await giveBack();
       setError(cause instanceof Error ? cause.message : "Could not reach the video model. Check your connection.");
       setPhase({ name: "compose" });
     }
@@ -120,7 +149,7 @@ export function CreateScreen({
   async function cancel() {
     cancelled.current = true;
     if (phase.name === "rendering" && phase.id) await cancelClip(phase.id);
-    setRemaining(await returnClip());
+    await giveBack();
     setPhase({ name: "compose" });
   }
 
@@ -181,16 +210,14 @@ export function CreateScreen({
           </View>
           <Text style={styles.brandText}>ReelMint</Text>
         </View>
-        <View style={styles.credits} accessibilityLabel={`${remaining ?? DAILY_LIMIT} free clips left today`}>
+        <View style={styles.credits} accessibilityLabel={creditLabel(wallet)}>
           <Icon name="flash" size={14} tint={color.lamp} />
-          <Text style={styles.creditsText}>
-            {remaining ?? "–"}/{DAILY_LIMIT} today
-          </Text>
+          <Text style={styles.creditsText}>{creditLabel(wallet)}</Text>
         </View>
       </View>
 
       <Text style={styles.display}>What should the camera see?</Text>
-      <Text style={styles.sub}>Describe one shot. You get a 5-second AI video with sound.</Text>
+      <Text style={styles.sub}>Describe one shot. Your first clip is free. After that, each clip costs 1 credit, and a finished ad earns 1 credit.</Text>
 
       <View style={styles.promptCard}>
         <TextInput
@@ -252,14 +279,23 @@ export function CreateScreen({
         </View>
       ) : null}
 
-      {outOfClips ? (
+      {needsCredit ? (
         <View style={styles.limit}>
-          <Icon name="moon" size={20} tint={color.lamp} />
-          <Text style={styles.limitText}>You have used today’s {DAILY_LIMIT} free clips. New clips unlock tomorrow.</Text>
+          <Icon name="play" size={20} tint={color.lamp} />
+          <Text style={styles.limitText}>Your free clip has been used. Watch a short ad to earn 1 credit. Watch again any time to save more.</Text>
         </View>
       ) : null}
 
-      <Button label="Generate video" icon="sparkles" onPress={generate} disabled={outOfClips || text.length < 3} style={{ marginTop: 20 }} />
+      <Button label="Generate video" icon="sparkles" onPress={generate} disabled={needsCredit || watching || text.length < 3} style={{ marginTop: 20 }} />
+      <Button
+        label={watching ? "Playing the ad" : full ? "Credit balance is full" : "Watch an ad · +1 credit"}
+        icon="play"
+        variant="secondary"
+        onPress={watchAd}
+        disabled={watching || full}
+        loading={watching}
+        style={{ marginTop: 10 }}
+      />
       <Pressable onPress={onOpenGuidelines} style={styles.guide}>
         <Text style={styles.guideText}>
           Videos are AI-generated. By generating you agree to our <Text style={styles.link}>content guidelines</Text>.
