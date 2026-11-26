@@ -1,4 +1,4 @@
-# Free AI Video Generator
+# AI Video Generator
 
 A free web app and Android app that turn one prompt into a 5-second video. Both clients call the same API. The API renders with Replicate model `prunaai/p-video`, the same model the shorts studio uses.
 

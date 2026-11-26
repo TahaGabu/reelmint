@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Free AI Video Generator",
+    name: "AI Video Generator",
     short_name: "AI Video",
     description: "Free AI video generator. Turn a text prompt into a 5-second video.",
     start_url: "/",
